@@ -157,6 +157,24 @@ export interface ProfileRecord {
    * tilda ham bor. Ixtiyoriy: eski profillarda yo'q.
    */
   studyPlans?: Record<string, StudyPlanRecord>
+  /**
+   * MOSLASHUV DVIGATELI (`core/adaptive`) — ilova foydalanuvchidan
+   * o'rganadi. Hammasi ixtiyoriy: eski profillarda yo'q va sukut
+   * qiymatlari bilan ishlaydi.
+   */
+  adaptive?: AdaptiveState
+}
+
+/** Ilova foydalanuvchi haqida nimani o'rgangan */
+export interface AdaptiveState {
+  /** Oxirgi haqiqiy takrorlar natijasi (1 — esladi, 0 — unutdi) */
+  recallLog?: number[]
+  /** Oraliq ko'paytuvchisi (1 — standart SM-2) */
+  intervalModifier?: number
+  /** Ko'paytuvchi o'zgargan paytlar — "ilova nima qildi" hisoboti uchun */
+  modifierHistory?: Array<{ at: number; value: number; retention: number }>
+  /** Soat bo'yicha javoblar — eng yaxshi o'qish vaqti */
+  hourStats?: Record<number, { answered: number; correct: number }>
 }
 
 /** Saqlanadigan o'quv rejasi (`core/books/plan.ts` dagi StudyPlan) */

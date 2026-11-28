@@ -445,3 +445,41 @@ describe('recordTypeResult', () => {
     await expect(recordTypeResult('en:yoq', 'recall', false)).resolves.toBeUndefined()
   })
 })
+
+describe('gradeCard — o‘zini o‘zi sozlaydigan oraliq', () => {
+  it('haqiqiy takror natijasi yoziladi; yangi so‘z va o‘yin yozilmaydi', async () => {
+    const { db } = await import('./db')
+    const { createProfile } = await import('./schema')
+    const { addMissingCards, gradeCard } = await import('./cards.repo')
+    await db.cards.clear()
+    await db.profile.put(createProfile())
+    await addMissingCards([{ word: 'apple', translation: 'olma', language: 'en' }], 0)
+
+    // Yangi so'z — sinov emas
+    await gradeCard('en:apple', 5, 1_000, { measure: true })
+    expect((await db.profile.get('me'))?.adaptive?.recallLog ?? []).toHaveLength(0)
+
+    // Muddati kelgan, o'rganilgan so'z — sinov
+    const later = 30 * 24 * 60 * 60 * 1000
+    await gradeCard('en:apple', 5, later, { measure: true })
+    expect((await db.profile.get('me'))?.adaptive?.recallLog).toEqual([1])
+
+    // O'yin (measure yo'q) — yozilmaydi
+    await gradeCard('en:apple', 5, later * 2)
+    expect((await db.profile.get('me'))?.adaptive?.recallLog).toEqual([1])
+  })
+
+  it('ko‘paytuvchi bitirilgan so‘z oralig‘iga qo‘llanadi', async () => {
+    const { db } = await import('./db')
+    const { createProfile } = await import('./schema')
+    const { addMissingCards, gradeCard } = await import('./cards.repo')
+    await db.cards.clear()
+    await db.profile.put({ ...createProfile(), adaptive: { intervalModifier: 1.5 } })
+    await addMissingCards([{ word: 'pear', translation: 'nok', language: 'en' }], 0)
+    await db.cards.update('en:pear', { repetitions: 2, interval: 6, easeFactor: 2.5, dueDate: 0 })
+
+    const updated = await gradeCard('en:pear', 4, 1_000)
+    // SM-2: 6 × 2.5 = 15 kun; ×1.5 → 23 (yaxlitlangan)
+    expect(updated.interval).toBe(23)
+  })
+})

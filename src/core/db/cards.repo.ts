@@ -1,3 +1,5 @@
+import { appendRecall, applyModifier, measuredRetention, tuneModifier } from '@/core/adaptive'
+import { addDays, startOfDay } from '@/lib/date'
 import Dexie from 'dexie'
 import type { ExerciseType, Grade, LanguageCode } from '@/core/types'
 import { createCard, makeCardId, PASSING_GRADE, reviewSrsState, type NewCardInput } from '@/core/srs'
@@ -218,23 +220,67 @@ export async function gradeCard(
   cardId: string,
   grade: Grade,
   now: number = Date.now(),
+  options: {
+    /**
+     * Bu javob XOTIRA SINOVImi — moslashuv dvigateli uchun o'lchansinmi.
+     * Faqat haqiqiy mashq (SessionRunner) `true` beradi: o'yinlarda xato
+     * ham "o'tdi" bahosini oladi va o'lchovni buzardi.
+     */
+    measure?: boolean
+  } = {},
 ): Promise<CardRecord> {
-  return db.transaction('rw', db.cards, async () => {
+  return db.transaction('rw', db.cards, db.profile, async () => {
     const existing = await db.cards.get(cardId)
     if (!existing) {
       throw new Error(`Karta topilmadi: ${cardId}`)
     }
 
+    const profile = await db.profile.get('me')
+    const adaptive = profile?.adaptive ?? {}
+    const modifier = adaptive.intervalModifier ?? 1
+
     const failed = grade < PASSING_GRADE
+    const next = reviewSrsState(existing, grade, now)
+    /*
+     * O'ZINI SOZLAYDIGAN ORALIQ: bitirilgan so'zlar oralig'i foydalanuvchining
+     * haqiqiy eslash darajasiga moslab cho'ziladi yoki qisqartiriladi.
+     */
+    const interval = failed ? next.interval : applyModifier(next.interval, existing.repetitions, modifier)
     const updated: CardRecord = {
       ...existing,
-      ...reviewSrsState(existing, grade, now),
+      ...next,
+      interval,
+      dueDate: addDays(startOfDay(now), interval),
       lastReviewedAt: now,
       totalReviews: existing.totalReviews + 1,
       lapses: failed ? existing.lapses + 1 : existing.lapses,
     }
 
     await db.cards.put(updated)
+
+    /*
+     * HAQIQIY XOTIRA SINOVI: so'z avval o'rganilgan (repetitions ≥ 1) va
+     * muddati kelgan. Yangi so'zni birinchi ko'rish yoki muddatidan oldin
+     * takrorlash sinov emas — ular natijani sun'iy yaxshilardi.
+     */
+    if (options.measure && profile && existing.repetitions >= 1 && existing.dueDate <= now) {
+      const recallLog = appendRecall(adaptive.recallLog ?? [], !failed)
+      const tuned = tuneModifier(recallLog, modifier)
+      const history = adaptive.modifierHistory ?? []
+      await db.profile.put({
+        ...profile,
+        adaptive: {
+          ...adaptive,
+          recallLog,
+          intervalModifier: tuned,
+          modifierHistory:
+            tuned !== modifier
+              ? [...history, { at: now, value: tuned, retention: measuredRetention(recallLog) ?? 0 }].slice(-20)
+              : history,
+        },
+      })
+    }
+
     return updated
   })
 }

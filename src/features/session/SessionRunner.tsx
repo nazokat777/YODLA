@@ -704,7 +704,8 @@ export function SessionRunner({
       const cardId = exercise.card.id
       const isFirstAnswer = !gradedRef.current.has(cardId)
 
-      const saved = isFirstAnswer ? await gradeCard(cardId, grade) : null
+      // `measure` — moslashuv dvigateli haqiqiy takror natijasini o'lchaydi
+      const saved = isFirstAnswer ? await gradeCard(cardId, grade, Date.now(), { measure: true }) : null
       if (isFirstAnswer) gradedRef.current.add(cardId)
 
       // Geymifikatsiya ALOHIDA yoziladi va o'z xatosini o'zi yutadi:

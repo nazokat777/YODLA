@@ -17,6 +17,7 @@ import {
 } from '@/core/gamification'
 import { useProgress } from '@/hooks/useProgress'
 import { WeakSpots } from './WeakSpots'
+import { AdaptivePanel } from './AdaptivePanel'
 import { HowItWorks } from './HowItWorks'
 import { BackupPanel } from './BackupPanel'
 import { InstallCard } from '@/components/ui/InstallCard'
@@ -124,6 +125,9 @@ export function ProfileScreen() {
       {progress && Object.keys(progress.profile.examResults ?? {}).length > 0 && (
         <ExamsPanel results={progress.profile.examResults ?? {}} />
       )}
+
+      {/* Ilova nimani o'rgandi va o'zini qanday sozladi */}
+      <AdaptivePanel />
 
       <WeakSpots />
 

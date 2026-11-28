@@ -22,6 +22,9 @@ function renderStats() {
 
 describe('StatsScreen', () => {
   it('sarlavha va uchta ko‘rsatkich', async () => {
+    // Bo'sh profilda bo'sh-holat kartasi chiqadi — ko'rsatkichlar uchun
+    // kamida bitta javob kerak (ilgari test vaqt poygasi tufayli o'tardi)
+    await recordAnswer({ cardId: 'en:a', verdict: 'correct', dailyGoalWords: 20 })
     renderStats()
 
     expect(await screen.findByRole('heading', { name: 'Statistika' })).toBeInTheDocument()

@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import {
+  appendRecall,
+  applyModifier,
+  measuredRetention,
+  MIN_RECALL_SAMPLES,
+  MODIFIER_MAX,
+  MODIFIER_MIN,
+  RECALL_LOG_SIZE,
+  tuneModifier,
+} from './retention'
+import { addHourAnswer, bestStudyHour, MIN_HOUR_ANSWERS, suggestDailyGoal } from './insights'
+
+/** `passed` tadan to'g'ri, qolgani xato — jami `total` */
+function log(total: number, passed: number): number[] {
+  return Array.from({ length: total }, (_, index) => (index < passed ? 1 : 0))
+}
+
+describe('retention — oraliqlarni o‘zi sozlash', () => {
+  it('jurnal eng ko‘p RECALL_LOG_SIZE ta, eskisi tushadi', () => {
+    let current: number[] = []
+    for (let i = 0; i < RECALL_LOG_SIZE + 10; i += 1) current = appendRecall(current, i % 2 === 0)
+    expect(current).toHaveLength(RECALL_LOG_SIZE)
+  })
+
+  it('eslash darajasi', () => {
+    expect(measuredRetention([])).toBeNull()
+    expect(measuredRetention([1, 1, 0, 1])).toBe(0.75)
+  })
+
+  it('sinov kam bo‘lsa — o‘zgarmaydi', () => {
+    expect(tuneModifier(log(MIN_RECALL_SAMPLES - 1, 0), 1)).toBe(1)
+  })
+
+  it('maqsadga yaqin (86–94%) — o‘zgarmaydi', () => {
+    expect(tuneModifier(log(100, 90), 1)).toBe(1)
+  })
+
+  it('juda yaxshi eslasa (98%) — oraliqlar CHO‘ZILADI', () => {
+    const next = tuneModifier(log(100, 98), 1)
+    expect(next).toBeGreaterThan(1)
+    expect(next).toBeLessThanOrEqual(MODIFIER_MAX)
+  })
+
+  it('ko‘p unutsa (75%) — oraliqlar QISQARADI', () => {
+    const next = tuneModifier(log(100, 75), 1)
+    expect(next).toBeLessThan(1)
+    expect(next).toBeGreaterThanOrEqual(MODIFIER_MIN)
+  })
+
+  it('bir qadamda sakramaydi — idealga asta yaqinlashadi', () => {
+    const once = tuneModifier(log(100, 60), 1)
+    expect(once).toBeGreaterThan(MODIFIER_MIN)
+    // Bir necha marta takrorlansa — chegaraga yetadi, lekin undan o'tmaydi
+    let value = 1
+    for (let i = 0; i < 30; i += 1) value = tuneModifier(log(100, 60), value)
+    expect(value).toBeLessThanOrEqual(MODIFIER_MIN + 0.02)
+    expect(value).toBeGreaterThanOrEqual(MODIFIER_MIN)
+  })
+
+  it('faqat bitirilgan so‘zga qo‘llanadi (3-takrordan)', () => {
+    expect(applyModifier(6, 1, 1.4)).toBe(6)
+    expect(applyModifier(10, 2, 1.4)).toBe(14)
+    expect(applyModifier(10, 3, 0.6)).toBe(6)
+    expect(applyModifier(1, 5, 0.6)).toBe(1)
+  })
+})
+
+describe('insights — eng yaxshi vaqt va maqsad', () => {
+  it('eng aniq soat, kam javobli soat hisobga olinmaydi', () => {
+    let stats = addHourAnswer(undefined, 8, true)
+    // 8:00 — 1 ta javob 100% (hisobga olinmaydi)
+    for (let i = 0; i < MIN_HOUR_ANSWERS; i += 1) stats = addHourAnswer(stats, 19, i < 18)
+    for (let i = 0; i < MIN_HOUR_ANSWERS; i += 1) stats = addHourAnswer(stats, 7, i < 12)
+
+    expect(bestStudyHour(stats)).toMatchObject({ hour: 19, accuracy: 0.9 })
+    expect(bestStudyHour(undefined)).toBeNull()
+  })
+
+  it('maqsad doim oshib bajarilsa — oshirishni taklif qiladi', () => {
+    expect(suggestDailyGoal([20, 18, 25, 30, 22, 19, 24], 10)).toMatchObject({
+      direction: 'up',
+      goal: 15,
+    })
+  })
+
+  it('maqsad deyarli bajarilmasa — kamaytirishni taklif qiladi', () => {
+    expect(suggestDailyGoal([4, 6, 3, 5, 8, 2, 4], 20)).toMatchObject({
+      direction: 'down',
+      goal: 15,
+    })
+  })
+
+  it('o‘rtacha holatda yoki faol kun kam bo‘lsa — taklif yo‘q', () => {
+    expect(suggestDailyGoal([10, 12, 8, 11, 9, 10, 13], 10)).toBeNull()
+    expect(suggestDailyGoal([0, 0, 0, 30, 0, 30, 0], 10)).toBeNull()
+    expect(suggestDailyGoal([30, 30], 10)).toBeNull()
+  })
+})

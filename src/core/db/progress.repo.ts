@@ -1,3 +1,4 @@
+import { addHourAnswer } from '@/core/adaptive'
 import type { AnswerVerdict } from '@/core/exercises'
 import {
   applyStreakFreeze,
@@ -134,6 +135,11 @@ export async function recordAnswer({
 
     daily.xp += xpGained
     profile.totalXp += xpGained
+    // Moslashuv: qaysi soatda qanchalik aniq — eng yaxshi o'qish vaqti
+    profile.adaptive = {
+      ...profile.adaptive,
+      hourStats: addHourAnswer(profile.adaptive?.hourStats, new Date(now).getHours(), verdict !== 'wrong'),
+    }
 
     await db.dailyStats.put(daily)
     await db.profile.put(profile)
