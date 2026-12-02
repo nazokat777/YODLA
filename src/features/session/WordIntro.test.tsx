@@ -130,3 +130,19 @@ describe('WordIntro — ovoz yo‘q bo‘lsa', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/ovoz o‘rnatilmagan/i)
   })
 })
+
+describe('WordIntro — qiyin so‘zni qayta tanishtirish', () => {
+  it('nishon qiyinlikni aytadi va bolaning o‘z ilgagini ko‘rsatadi', async () => {
+    const { render, screen } = await import('@testing-library/react')
+    const { WordIntro } = await import('./WordIntro')
+    render(
+      <WordIntro
+        card={{ ...CARD, lapses: 5, totalReviews: 9, mnemonic: 'pilov — yostiqdan pilov chiqdi' }}
+        relearn
+        onContinue={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/qaytadan tanishamiz — 5 marta/i)).toBeInTheDocument()
+    expect(screen.getByTestId('relearn-mnemonic')).toHaveTextContent('yostiqdan pilov')
+  })
+})

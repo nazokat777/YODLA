@@ -98,8 +98,13 @@ function hash(text: string): number {
  * Jumlasi bor so'zlarning har uchinchisiga "gapda ishlat" — u eng kuchli
  * (generation), lekin hammasiga berilsa zerikarli bo'lardi.
  */
-export function memoryTip(input: TipInput & { id: string }): MemoryTip {
-  const h = hash(input.id)
+export function memoryTip(input: TipInput & { id: string; variant?: number }): MemoryTip {
+  /*
+   * `variant` — qiyin so'zni qayta tanishtirishda BOSHQA usul berish
+   * uchun: avvalgi usul bu bolaga ishlamagan, xuddi shu maslahatni
+   * takrorlash ma'nosiz. Variant 0 — odatiy (barqaror) usul.
+   */
+  const h = hash(input.variant ? `${input.id}#${input.variant}` : input.id)
   if (input.hasSentence && h % 3 === 0) return SENTENCE_TIP(input)
   const pool =
     input.isConcrete === false

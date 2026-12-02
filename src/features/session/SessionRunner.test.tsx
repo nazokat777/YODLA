@@ -391,6 +391,36 @@ describe('SessionRunner — yangi so‘z bilan tanishtirish', () => {
   })
 })
 
+describe('SessionRunner — qiyin so‘zni qayta o‘rgatish (moslashuv)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('ko‘p unutilgan so‘z avval QAYTA TANISHTIRILADI, keyin so‘raladi', async () => {
+    const leech = { ...CARDS[0]!, totalReviews: 9, repetitions: 0, lapses: 5, interval: 1 }
+
+    render(<SessionRunner cards={[leech]} pool={CARDS} onFinish={() => {}} />)
+
+    expect(await screen.findByText(/qaytadan tanishamiz — 5 marta/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /tushundim/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByText(/qaytadan tanishamiz/i)).not.toBeInTheDocument()
+    })
+  })
+
+  it('uzoq xotiraga o‘tgan eski "qiyin" so‘z qayta tanishtirilmaydi', async () => {
+    const recovered = { ...CARDS[0]!, totalReviews: 20, repetitions: 5, lapses: 6, interval: 40 }
+
+    render(<SessionRunner cards={[recovered]} pool={CARDS} onFinish={() => {}} />)
+
+    await waitFor(() => {
+      expect(screen.getByTestId('session-progress')).toBeInTheDocument()
+    })
+    expect(screen.queryByText(/qaytadan tanishamiz/i)).not.toBeInTheDocument()
+  })
+})
+
 describe('SessionRunner — progress ko‘rsatkichi', () => {
   it('XATO javob umumiy sonni OSHIRMAYDI — maqsad joyida qoladi', async () => {
     /*

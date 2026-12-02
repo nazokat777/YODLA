@@ -85,3 +85,19 @@ export function applyModifier(interval: number, repetitionsBefore: number, modif
   if (repetitionsBefore < 2 || modifier === 1) return interval
   return Math.max(1, Math.round(interval * modifier))
 }
+
+/**
+ * "QIYIN SO'Z" (leech) chegarasi — shuncha marta unutilgan so'z.
+ *
+ * Bunday so'zni yana va yana so'rash ishlamaydi: bola har safar bir xil
+ * xatoni takrorlaydi va so'z "qo'rqinchli"ga aylanadi. Moslashuv:
+ * seansda u birinchi uchraganda SAVOL emas, qayta TANISHTIRUV
+ * beriladi — boshqa xotira usuli bilan (Anki ham bunday so'zlarni
+ * alohida "leech" deb belgilaydi).
+ */
+export const LEECH_LAPSES = 4
+
+/** So'z hozir ham "qiyin so'z"mi — uzoq xotiraga o'tgan bo'lsa emas */
+export function isLeech(card: { lapses: number; interval: number }): boolean {
+  return card.lapses >= LEECH_LAPSES && card.interval < 21
+}

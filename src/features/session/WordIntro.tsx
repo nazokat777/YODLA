@@ -18,6 +18,11 @@ import { imageCodeFor } from '@/content/wordImages'
 interface WordIntroProps {
   card: CardRecord
   onContinue: () => void
+  /**
+   * QAYTA tanishtiruv — "qiyin so'z" (ko'p unutilgan). Nishon va matn
+   * boshqacha: bola bu so'zni avval ko'rgan, lekin u esda qolmayapti.
+   */
+  relearn?: boolean
 }
 
 /**
@@ -32,7 +37,7 @@ interface WordIntroProps {
  * mashqlar boshlanadi. Bu "tanishtir → so'ra" tartibi — darslikda ham,
  * Duolingo'da ham shunday.
  */
-export function WordIntro({ card, onContinue }: WordIntroProps) {
+export function WordIntro({ card, onContinue, relearn = false }: WordIntroProps) {
   const language = LANGUAGES[card.language]
   const isRevealedWordOfDay = revealedWordToday() === card.id
   const sentenceReading = card.sentence ? readingFor(card.sentence, language.script) : null
@@ -51,6 +56,8 @@ export function WordIntro({ card, onContinue }: WordIntroProps) {
     translation: card.translation,
     hasSentence: Boolean(card.sentence),
     isConcrete: imageCodeFor(card.translation) !== null,
+    // Qiyin so'z — har yangi qiynalishda boshqa usul
+    variant: relearn ? card.lapses : 0,
   })
 
   // Yangi so'z darhol O'QIB beriladi: eshitmasdan yodlash qiyin
@@ -102,8 +109,18 @@ export function WordIntro({ card, onContinue }: WordIntroProps) {
         className="self-start rounded-full bg-flame-500/15 px-3 py-1 text-xs font-extrabold text-flame-700"
       >
         {/* Bosh ekranda ochilgan kunning so'zi darsda uchradi — "buni bilasan!" */}
-        {isRevealedWordOfDay ? '🔮 Kunning so‘zi — buni bilasan!' : '✨ Yangi so‘z'}
+        {relearn
+          ? `🔁 Qaytadan tanishamiz — ${card.lapses} marta qiyin bo‘ldi`
+          : isRevealedWordOfDay
+            ? '🔮 Kunning so‘zi — buni bilasan!'
+            : '✨ Yangi so‘z'}
       </p>
+      {/* Qiyin so'zda bolaning O'Z ilgagi (bo'lsa) — u eng kuchli kalit */}
+      {relearn && card.mnemonic && (
+        <Panel data-intro padding="sm" tone="warning" className="text-sm" data-testid="relearn-mnemonic">
+          <b>Sizning ilgagingiz:</b> {card.mnemonic}
+        </Panel>
+      )}
       <Panel
         data-intro
         className={cn(

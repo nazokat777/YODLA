@@ -1,3 +1,4 @@
+import { isLeech } from '@/core/adaptive'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Button } from '@/components/ui/Button'
@@ -390,8 +391,14 @@ export function SessionRunner({
      * ochilgan tanishtirishni o'zi yopib yuborardi — kartani hech kim
      * ko'rmasdi.
      */
+    /*
+     * MOSLASHUV: "qiyin so'z" (ko'p unutilgan) seansda birinchi uchraganda
+     * ham SAVOL emas, qayta tanishtiruv — boshqa xotira usuli bilan.
+     * Yana va yana so'rash bunday so'zda ishlamaydi.
+     */
     const needsIntro =
-      step.card.totalReviews === 0 && !introducedRef.current.has(step.card.id)
+      (step.card.totalReviews === 0 || isLeech(step.card)) &&
+      !introducedRef.current.has(step.card.id)
 
     setIntroCard(needsIntro ? step.card : null)
 
@@ -1034,6 +1041,7 @@ export function SessionRunner({
 
         <WordIntro
           card={introCard}
+          relearn={introCard.totalReviews > 0}
           onContinue={() => {
             introducedRef.current.add(introCard.id)
             setIntroCard(null)

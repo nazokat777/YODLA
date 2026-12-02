@@ -41,3 +41,15 @@ describe('memoryTip — mavhum so‘z', () => {
     expect(new Set(methods).size).toBeGreaterThan(1)
   })
 })
+
+describe('memoryTip — qiyin so‘z uchun boshqa usul', () => {
+  it('variant berilsa usul o‘zgaradi (kamida ba’zi so‘zlarda)', () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `en:w${i}`)
+    const changed = ids.filter((id) => {
+      const base = memoryTip({ id, word: 'w', translation: 't', hasSentence: false })
+      const other = memoryTip({ id, word: 'w', translation: 't', hasSentence: false, variant: 4 })
+      return base.method !== other.method
+    })
+    expect(changed.length).toBeGreaterThan(5)
+  })
+})

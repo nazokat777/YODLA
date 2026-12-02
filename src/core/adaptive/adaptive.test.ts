@@ -97,3 +97,13 @@ describe('insights — eng yaxshi vaqt va maqsad', () => {
     expect(suggestDailyGoal([30, 30], 10)).toBeNull()
   })
 })
+
+describe('isLeech — qiyin so‘z', () => {
+  it('ko‘p unutilgan va hali mustahkam emas', async () => {
+    const { isLeech, LEECH_LAPSES } = await import('./retention')
+    expect(isLeech({ lapses: LEECH_LAPSES, interval: 1 })).toBe(true)
+    expect(isLeech({ lapses: LEECH_LAPSES - 1, interval: 1 })).toBe(false)
+    // Endi uzoq xotirada — tarixi qanday bo'lmasin, qiyin emas
+    expect(isLeech({ lapses: 9, interval: 30 })).toBe(false)
+  })
+})
