@@ -36,6 +36,12 @@ const ProfileScreen = lazy(() =>
 const MnemonicsScreen = lazy(() =>
   import('@/features/mnemonics/MnemonicsScreen').then((m) => ({ default: m.MnemonicsScreen })),
 )
+const VerbsScreen = lazy(() =>
+  import('@/features/verbs/VerbsScreen').then((m) => ({ default: m.VerbsScreen })),
+)
+const VerbLessonScreen = lazy(() =>
+  import('@/features/verbs/VerbLessonScreen').then((m) => ({ default: m.VerbLessonScreen })),
+)
 const BooksScreen = lazy(() =>
   import('@/features/books/BooksScreen').then((m) => ({ default: m.BooksScreen })),
 )
@@ -100,6 +106,14 @@ export function App() {
             }
           />
           <Route
+            path={`${PATHS.verbs}/:familyId`}
+            element={
+              <RequireOnboarding>
+                <Lazy><VerbLessonScreen /></Lazy>
+              </RequireOnboarding>
+            }
+          />
+          <Route
             path={`${PATHS.exam}/:unitId`}
             element={
               <RequireOnboarding>
@@ -130,6 +144,7 @@ export function App() {
           <Route path={PATHS.stats} element={<Lazy><StatsScreen /></Lazy>} />
           <Route path={PATHS.profile} element={<Lazy><ProfileScreen /></Lazy>} />
           <Route path={PATHS.books} element={<Lazy><BooksScreen /></Lazy>} />
+          <Route path={PATHS.verbs} element={<Lazy><VerbsScreen /></Lazy>} />
           <Route path={PATHS.mnemonics} element={<Lazy><MnemonicsScreen /></Lazy>} />
         </Route>
 

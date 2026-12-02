@@ -267,6 +267,30 @@ export function HomeScreen() {
       <WeeklyQuest />
 
       {/*
+        Noto'g'ri fe'llar — ingliz tilining eng og'ir qismi, alohida
+        bo'lim. Faqat inglizcha o'rganilganda bosh ekranda: boshqa tilda
+        u chalg'itadi (sahifa baribir /verbs da ochiq).
+      */}
+      {learningLanguage === 'en' && (
+        <Link to={PATHS.verbs} className="tap-highlight-none block" data-testid="verbs-card">
+          <Panel data-home-card interactive className="flex items-center gap-3">
+            <span aria-hidden="true" className="text-3xl">
+              🔤
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">Noto‘g‘ri fe‘llar</span>
+              <span className="block text-sm text-ink-600">
+                go → went → gone · 76 fe‘l, 12 ta oila — naqsh bilan oson
+              </span>
+            </span>
+            <span aria-hidden="true" className="shrink-0 text-ink-600">
+              ›
+            </span>
+          </Panel>
+        </Link>
+      )}
+
+      {/*
         O'yinlar — mashqning boshqa formati. Bosh ekranda o'quv
         yo'lidan OLDIN turadi: bola kunlik darsni bajargach shu
         yerdan davom etishi mumkin.

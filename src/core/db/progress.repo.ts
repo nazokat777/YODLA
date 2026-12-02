@@ -1,3 +1,4 @@
+import { gradeVerb } from '@/core/verbs'
 import { addHourAnswer } from '@/core/adaptive'
 import type { AnswerVerdict } from '@/core/exercises'
 import {
@@ -666,5 +667,23 @@ export async function recordActiveRecallSession(now: number = Date.now()): Promi
     const daily = (await db.dailyStats.get(day)) ?? createDailyStat(day)
     daily.activeRecallSessions = (daily.activeRecallSessions ?? 0) + 1
     await db.dailyStats.put(daily)
+  })
+}
+
+/**
+ * Noto'g'ri fe'llar darsi natijasi — har fe'l uchun BIR baho:
+ * darsda bitta ham xato bo'lmasa — keyingi quti, aks holda 1-quti.
+ */
+export async function saveVerbResults(
+  results: ReadonlyArray<{ base: string; correct: boolean }>,
+  now: number = Date.now(),
+): Promise<void> {
+  await db.transaction('rw', db.profile, async () => {
+    const profile = (await db.profile.get('me')) ?? createProfile()
+    const progress = { ...(profile.irregularVerbs ?? {}) }
+    for (const { base, correct } of results) {
+      progress[base] = gradeVerb(progress[base], correct, now)
+    }
+    await db.profile.put({ ...profile, irregularVerbs: progress })
   })
 }

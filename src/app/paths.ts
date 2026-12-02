@@ -22,6 +22,10 @@ export const PATHS = {
   profile: '/profile',
   /** Foydalanuvchi yozgan mnemonik assotsiatsiyalar */
   mnemonics: '/mnemonics',
+  /** Noto'g'ri fe'llar — oilalar yo'li */
+  verbs: '/verbs',
+  /** Oila darsi (`/verbs/ought`) yoki takror (`/verbs/review`) */
+  verbLesson: (familyId: string) => `/verbs/${familyId}`,
   /** Mnemonika xaritasi: kitoblar va o'quv rejasi */
   books: '/books',
   /** Yig'ma imtihon: bo'lim tugagach, shu bo'limgacha bo'lgan hammasi */

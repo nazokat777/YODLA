@@ -163,6 +163,11 @@ export interface ProfileRecord {
    * qiymatlari bilan ishlaydi.
    */
   adaptive?: AdaptiveState
+  /**
+   * Noto'g'ri fe'llar: fe'l (1-shakl) → Leitner holati (`core/verbs`).
+   * Ixtiyoriy: eski profillarda yo'q.
+   */
+  irregularVerbs?: Record<string, { box: number; due: number; lapses: number }>
 }
 
 /** Ilova foydalanuvchi haqida nimani o'rgangan */

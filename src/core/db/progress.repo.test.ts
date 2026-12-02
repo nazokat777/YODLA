@@ -570,3 +570,16 @@ describe('finalizeSession — perfectEligible', () => {
     expect((await db.profile.get('me'))?.perfectSessions ?? 0).toBe(0)
   })
 })
+
+describe('saveVerbResults — noto‘g‘ri fe‘llar', () => {
+  it('xatosiz fe‘l keyingi qutiga, xatolisi 1-qutiga', async () => {
+    const { saveVerbResults } = await import('./progress.repo')
+    await db.profile.clear()
+    await saveVerbResults([{ base: 'go', correct: true }, { base: 'buy', correct: false }], 0)
+    await saveVerbResults([{ base: 'go', correct: true }], 0)
+
+    const verbs = (await db.profile.get('me'))?.irregularVerbs
+    expect(verbs?.go?.box).toBe(2)
+    expect(verbs?.buy).toMatchObject({ box: 1, lapses: 1 })
+  })
+})
