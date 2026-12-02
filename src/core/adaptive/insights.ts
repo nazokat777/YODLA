@@ -102,3 +102,20 @@ export function suggestDailyGoal(
   }
   return null
 }
+
+/**
+ * YUKLAMA NAZORATI — takror qarzi ko'p bo'lsa, yangi so'z kamroq.
+ *
+ * Har yangi so'z kelajakda ~6–8 marta takrorlanadi. Takror navbati
+ * to'planib qolganda yana shuncha yangi so'z berilsa, navbat qor
+ * ko'chkisidek o'sadi: bola har kuni ko'proq qarz bilan uchrashadi va
+ * oxiri ilovani tashlaydi. Ilova sur'atni O'ZI sekinlatadi — lekin
+ * hech qachon nolga tushirmaydi: har darsda kamida bitta yangi so'z
+ * (o'sish hissi saqlansin).
+ */
+export function newWordsBudget(dueCount: number, base: number): number {
+  if (dueCount <= 20) return base
+  if (dueCount <= 40) return Math.max(1, base - 1)
+  if (dueCount <= 80) return Math.max(1, base - 2)
+  return 1
+}

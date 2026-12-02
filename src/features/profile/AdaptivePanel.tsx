@@ -4,12 +4,14 @@ import { Panel } from '@/components/ui/Panel'
 import {
   bestStudyHour,
   measuredRetention,
+  newWordsBudget,
   MIN_RECALL_SAMPLES,
   suggestDailyGoal,
   TARGET_RETENTION,
 } from '@/core/adaptive'
-import { db, getDailyStatsSince } from '@/core/db'
+import { computeLanguageStats, db, getAllCards, getDailyStatsSince } from '@/core/db'
 import { addDays, startOfDay } from '@/lib/date'
+import { LESSON_NEW_WORDS } from '@/core/lesson/order'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 
 /** Foiz: 0.913 → "91%" */
@@ -35,18 +37,22 @@ export function AdaptivePanel() {
   const reminderHour = useSettingsStore((s) => s.reminderHour)
   const setReminderHour = useSettingsStore((s) => s.setReminderHour)
 
+  const learningLanguage = useSettingsStore((s) => s.learningLanguage)
+
   const data = useLiveQuery(async () => {
     const now = Date.now()
-    const [profile, recent] = await Promise.all([
+    const [profile, recent, cards] = await Promise.all([
       db.profile.get('me'),
       getDailyStatsSince(addDays(startOfDay(now), -6)),
+      learningLanguage ? getAllCards(learningLanguage) : Promise.resolve([]),
     ])
+    const due = computeLanguageStats(cards, now).due
     const byDay = new Map(recent.map((stat) => [startOfDay(stat.day), stat.cardIds.length]))
     const week = Array.from({ length: 7 }, (_, offset) =>
       byDay.get(addDays(startOfDay(now), offset - 6)) ?? 0,
     )
-    return { adaptive: profile?.adaptive, week }
-  }, [])
+    return { adaptive: profile?.adaptive, week, due }
+  }, [learningLanguage])
 
   if (!data) return null
 
@@ -120,6 +126,18 @@ export function AdaptivePanel() {
             </p>
           )}
         </li>
+
+        {/* Yuklama nazorati — faqat ishlayotgan bo'lsa */}
+        {newWordsBudget(data.due, LESSON_NEW_WORDS) < LESSON_NEW_WORDS && (
+          <li className="rounded-xl bg-flame-500/10 px-3 py-2" data-testid="adaptive-load">
+            <p className="font-bold">⚖️ Yuklama nazorati</p>
+            <p className="text-xs text-ink-600">
+              Takror navbatida {data.due} ta so‘z — shuning uchun darsda{' '}
+              {newWordsBudget(data.due, LESSON_NEW_WORDS)} ta yangi so‘z (odatda{' '}
+              {LESSON_NEW_WORDS}). Navbat kamaygach, sur’at o‘zi tiklanadi.
+            </p>
+          </li>
+        )}
 
         {/* 3. Kunlik maqsad */}
         {goal && (

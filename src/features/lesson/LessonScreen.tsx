@@ -1,3 +1,4 @@
+import { newWordsBudget } from '@/core/adaptive'
 import { useCallback, useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -6,11 +7,11 @@ import { Button } from '@/components/ui/Button'
 import { LinkButton } from '@/components/ui/LinkButton'
 import { Panel } from '@/components/ui/Panel'
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet'
-import { countCards, db, getAllCards, recordLessonCompleted, type CardRecord } from '@/core/db'
+import { computeLanguageStats, countCards, db, getAllCards, recordLessonCompleted, type CardRecord } from '@/core/db'
 import { examResultsFor, pendingExam } from '@/core/exam'
 import { buildUnits } from '@/core/path'
 import { useTopicOrder } from '@/features/home/useTopicOrder'
-import { pickLessonCards } from '@/core/lesson/order'
+import { LESSON_NEW_WORDS, pickLessonCards } from '@/core/lesson/order'
 import { currentUnitId } from './currentUnit'
 import { WordPreview } from './WordPreview'
 import { mergeLevelUp } from '@/core/gamification'
@@ -21,16 +22,8 @@ import { SessionRunner, type SessionSummary } from '@/features/session/SessionRu
 import { SessionSummaryPanel } from '@/features/session/SessionSummaryPanel'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 
-/** Bir darsda nechta so'z beriladi */
-/**
- * Bir darsdagi TURLI so'zlar soni.
- *
- * Har so'z necha marta chiqishi OLDINDAN ma'lum emas: dars
- * o'zlashtirish rejimida ishlaydi va so'z ikki xil turdagi mashqda
- * ketma-ket to'g'ri javob olguncha qaytaveradi. To'rt so'z odatda
- * 10-16 savol beradi — "kuniga 5 daqiqa" va'dasiga shu mos keladi.
- */
-const LESSON_SIZE = 4
+/** Bir darsdagi yangi so'zlar (`core/lesson/order.ts`) */
+const LESSON_SIZE = LESSON_NEW_WORDS
 
 /**
  * Aralash takror bosqichida nechta eski so'z qaytariladi.
@@ -103,6 +96,8 @@ export function LessonScreen() {
    * yodlash.
    */
   const [previewDone, setPreviewDone] = useState(false)
+  /** Yuklama nazorati ishladi — ro'yxatda nega so'z kamligi aytiladi */
+  const [loadNote, setLoadNote] = useState<{ due: number; size: number } | null>(null)
   /*
    * Ro'yxat FAQAT yangi dars ochilganda qaytadan ko'rsatiladi. Yuklash
    * effektiga qo'yilmaydi: u kartalar soni (jonli) kelganda ham qayta
@@ -249,15 +244,21 @@ export function LessonScreen() {
          * ko'rilgan so'zlar. "Ko'rilgan" — amaliy ta'rif: foydalanuvchi
          * haqiqatan o'tgan so'zlar, bo'lim raqami emas.
          */
-        const lessonIds = new Set(
-          pickLessonCards(scope, LESSON_SIZE, targetUnit ? undefined : startingLevel).map(
-            (card) => card.id,
-          ),
-        )
+        /*
+         * MOSLASHUV — yuklama nazorati: takror qarzi ko'p bo'lsa yangi
+         * so'zlar kamroq (`newWordsBudget`). Aks holda navbat qor
+         * ko'chkisidek o'sadi.
+         */
+        const due = computeLanguageStats(all, Date.now()).due
+        const size = newWordsBudget(due, LESSON_SIZE)
+        setLoadNote(size < LESSON_SIZE ? { due, size } : null)
+
+        // Tartib domen qoidasi — core/lesson/order.ts da test qilingan
+        const lessonCards = pickLessonCards(scope, size, targetUnit ? undefined : startingLevel)
+        const lessonIds = new Set(lessonCards.map((card) => card.id))
         const seen = all.filter((card) => card.totalReviews > 0 && !lessonIds.has(card.id))
         setMixedCards(pickWeakest(seen, MIXED_REVIEW_SIZE, Date.now()))
-        // Tartib domen qoidasi — core/lesson/order.ts da test qilingan
-        setCards(pickLessonCards(scope, LESSON_SIZE, targetUnit ? undefined : startingLevel))
+        setCards(lessonCards)
       })
       .catch((error: unknown) => {
         console.error('Darsni yuklab bo‘lmadi:', error)
@@ -402,7 +403,15 @@ export function LessonScreen() {
 
       {/* DARS OLDIDAN: bugungi so'zlarning to'liq ro'yxati */}
       {cards !== null && cards.length > 0 && summary === null && lessonSummary === null && !previewDone && (
-        <WordPreview cards={cards} onStart={() => setPreviewDone(true)} />
+        <WordPreview
+          cards={cards}
+          onStart={() => setPreviewDone(true)}
+          note={
+            loadNote
+              ? `Takror navbatida ${loadNote.due} ta so‘z kutyapti — bugun ${loadNote.size} ta yangi so‘z. Avval eskisini mustahkamlaymiz, keyin tezlashamiz.`
+              : undefined
+          }
+        />
       )}
 
       {cards !== null && cards.length > 0 && summary === null && lessonSummary === null && previewDone && (

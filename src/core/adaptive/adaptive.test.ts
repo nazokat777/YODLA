@@ -107,3 +107,15 @@ describe('isLeech — qiyin so‘z', () => {
     expect(isLeech({ lapses: 9, interval: 30 })).toBe(false)
   })
 })
+
+describe('newWordsBudget — yuklama nazorati', () => {
+  it('takror qarzi oshgani sari yangi so‘zlar kamayadi, lekin nolga tushmaydi', async () => {
+    const { newWordsBudget } = await import('./insights')
+    expect(newWordsBudget(0, 4)).toBe(4)
+    expect(newWordsBudget(20, 4)).toBe(4)
+    expect(newWordsBudget(35, 4)).toBe(3)
+    expect(newWordsBudget(60, 4)).toBe(2)
+    expect(newWordsBudget(500, 4)).toBe(1)
+    expect(newWordsBudget(500, 1)).toBe(1)
+  })
+})

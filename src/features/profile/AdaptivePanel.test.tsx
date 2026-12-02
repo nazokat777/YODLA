@@ -43,3 +43,23 @@ describe('AdaptivePanel — ilova sizga moslashmoqda', () => {
     expect(useSettingsStore.getState().reminderHour).toBe(7)
   })
 })
+
+describe('AdaptivePanel — yuklama nazorati', () => {
+  it('takror navbati katta bo‘lsa sabab va yangi sur’at aytiladi', async () => {
+    const { addMissingCards } = await import('@/core/db')
+    await db.cards.clear()
+    await db.profile.put(createProfile())
+    await addMissingCards(
+      Array.from({ length: 45 }, (_, i) => ({ word: `w${i}`, translation: `t${i}`, language: 'en' as const })),
+    )
+    await db.cards.toCollection().modify({ totalReviews: 2, repetitions: 1, dueDate: 0 })
+    useSettingsStore.getState().reset()
+    useSettingsStore.getState().setLearningLanguage('en')
+
+    render(<AdaptivePanel />)
+
+    const load = await screen.findByTestId('adaptive-load')
+    expect(load).toHaveTextContent('45 ta so‘z')
+    expect(load).toHaveTextContent('2 ta yangi so‘z')
+  })
+})

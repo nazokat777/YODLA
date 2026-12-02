@@ -12,6 +12,8 @@ import { useHasVoice } from '@/hooks/useHasVoice'
 interface WordPreviewProps {
   cards: CardRecord[]
   onStart: () => void
+  /** Moslashuv izohi — masalan, nega bugun so'z kamroq */
+  note?: string
 }
 
 /** "Hammasini eshitish"da so'zlar orasidagi pauza (ms) */
@@ -29,7 +31,7 @@ const LISTEN_GAP_MS = 1600
  * Bundan tashqari, ro'yxatni bir ko'rib chiqish — birinchi tanishuv:
  * mashqdagi har so'z endi "qayerdadir ko'rganman" bo'ladi.
  */
-export function WordPreview({ cards, onStart }: WordPreviewProps) {
+export function WordPreview({ cards, onStart, note }: WordPreviewProps) {
   const language = LANGUAGES[cards[0]!.language]
   const hasVoice = useHasVoice(language.speechLocale)
   const [playing, setPlaying] = useState<number | null>(null)
@@ -66,6 +68,11 @@ export function WordPreview({ cards, onStart }: WordPreviewProps) {
           Avval tanishib chiqing: har birini eshiting va ovoz chiqarib takrorlang. Keyin yodlashni
           boshlaymiz.
         </p>
+        {note && (
+          <p className="mt-1.5 rounded-xl bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-ink-600" data-testid="preview-note">
+            🧬 {note}
+          </p>
+        )}
         {hasVoice && (
           <Button
             variant="secondary"

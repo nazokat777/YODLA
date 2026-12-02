@@ -149,3 +149,46 @@ describe('LessonScreen — tugagan darsdan keyin keyingisi', () => {
     expect(next).toHaveTextContent('Keyingi dars · Oila')
   })
 })
+
+describe('LessonScreen — yuklama nazorati (moslashuv)', () => {
+  it('takror qarzi ko‘p bo‘lsa yangi so‘z kamroq va sababi aytiladi', async () => {
+    await db.cards.clear()
+    await db.profile.clear()
+    // 50 ta muddati kelgan takror + 6 ta yangi so'z
+    await addMissingCards([
+      ...Array.from({ length: 50 }, (_, i) => ({
+        word: `old${i}`,
+        translation: `eski${i}`,
+        language: 'en' as const,
+        topic: 'Eski',
+        level: 'A1' as const,
+      })),
+      ...['n1', 'n2', 'n3', 'n4', 'n5', 'n6'].map((word) => ({
+        word,
+        translation: `${word}-uz`,
+        language: 'en' as const,
+        topic: 'Yangi',
+        level: 'A1' as const,
+      })),
+    ])
+    await db.cards
+      .where('id')
+      .startsWith('en:old')
+      .modify({ totalReviews: 3, repetitions: 2, interval: 3, dueDate: 0 })
+    saveTopicOrder('en', ['Eski', 'Yangi'])
+
+    useSettingsStore.getState().reset()
+    useSettingsStore.getState().setLearningLanguage('en')
+    render(
+      <MemoryRouter initialEntries={['/lesson/a1-yangi']}>
+        <Routes>
+          <Route path="/lesson/:lessonId?" element={<LessonScreen />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByTestId('preview-note')).toHaveTextContent('50 ta so‘z kutyapti')
+    // 4 o'rniga 2 ta yangi so'z
+    expect(screen.getByText('Bugungi 2 ta so‘z')).toBeInTheDocument()
+  })
+})

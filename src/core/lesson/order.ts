@@ -19,6 +19,17 @@ function groupOf(card: CardRecord, minRank: number): number {
 }
 
 /**
+ * Bir darsdagi TURLI yangi so'zlar soni.
+ *
+ * Har so'z necha marta chiqishi OLDINDAN ma'lum emas: dars
+ * o'zlashtirish rejimida ishlaydi va so'z ikki xil turdagi mashqda
+ * ketma-ket to'g'ri javob olguncha qaytaveradi. To'rt so'z odatda
+ * 10-16 savol beradi — "kuniga 5 daqiqa" va'dasiga shu mos keladi.
+ * Takror qarzi ko'p bo'lsa kamayadi (`core/adaptive` newWordsBudget).
+ */
+export const LESSON_NEW_WORDS = 4
+
+/**
  * Darsga chiqadigan kartalarni tanlaydi.
  *
  * Tartib mezonlari (ketma-ket):
