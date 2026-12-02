@@ -263,6 +263,28 @@ harakatsiz arabcha matnga `null` ("dftr yvmyatk" kabi shovqin bola uchun
 noto'g'ri talaffuz bo'lardi). Harakatli ta marbuta — "t" (`سَبُّورَةٌ` →
 sabburatun).
 
+## 🔤 Noto'g'ri fe'llar
+
+`/verbs` — 76 ta eng ko'p ishlatiladigan fe'l **12 ta oila**ga bo'lingan:
+bola 76 ta narsani emas, 12 ta naqshni eslaydi (chunking). Tartib
+osondan qiyinga: o'zgarmaslar (cut-cut-cut) → «-ought» (buy-bought) →
+d→t (send-sent) → uzun→qisqa (sleep-slept) → har kungilar → -old/-ood
+→ bumerang (come-came-come) → i-a-u (drink-drank-drunk) → -ew/-own →
+o/-en (speak-spoke-spoken) → -en (write-wrote-written) → sehrgarlar
+(go-went-gone).
+
+Dars (Duolingo oqimi): **tanishuv** — qoida, naqsh, ritm ovozi, jadval
+(o'zgargan harflar rangda: sle**pt**), ilgaklar (bought → «bot», went →
+«ventilyator», gone → «g'oyib») → **mashqlar** — ma'no, 2-/3-shakl, gap
+ichida, uch shaklni tartib bilan yig'ish, yozish (qiyinlik fe'lning
+qutisiga qarab; chalg'ituvchilarda doim -ed xatosi: «goed»); xato fe'l
+boshqa turdagi mashq bilan qayta keladi; har javobdan keyin uchala shakl
+ovozi → **natija** — yaxshi/qiyin ro'yxati, yulduzlar.
+
+Takror — Leitner (1 → 3 → 7 → 16 → 35 kun), `/verbs/review`. Yulduzlar
+oilaning ENG ZAIF fe'liga qarab. Keyingi oila oldingisi bir marta
+o'tilganda ochiladi. XP, streak va kunlik maqsad asosiy tizim bilan bir.
+
 ## 🧬 Moslashuv dvigateli (ilova o'zini o'zi sozlaydi)
 
 `core/adaptive` — ilova har javobdan o'rganadi. Hammasi lokal, dalil
@@ -781,6 +803,8 @@ rad javobidan keyin qayta-qayta so'rash bezor qiladi.
 | `/exam/:unitId`      | Yig'ma imtihon | Focus | onboarding kerak  |
 | `/books`             | Mnemonika   | AppShell | onboarding kerak  |
 | `/review/active`     | Faol eslash | AppShell | onboarding kerak  |
+| `/verbs`             | Noto'g'ri fe'llar | AppShell | onboarding kerak |
+| `/verbs/:familyId`   | Fe'l darsi / takror | Focus | onboarding kerak |
 | `*`                  | 404         | Focus    | —                 |
 
 > `/review` va `/lesson` bitta `SessionRunner` komponentini ishlatadi —
