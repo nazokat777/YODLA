@@ -263,6 +263,24 @@ harakatsiz arabcha matnga `null` ("dftr yvmyatk" kabi shovqin bola uchun
 noto'g'ri talaffuz bo'lardi). Harakatli ta marbuta — "t" (`سَبُّورَةٌ` →
 sabburatun).
 
+## 🧬 Moslashuv dvigateli (ilova o'zini o'zi sozlaydi)
+
+`core/adaptive` — ilova har javobdan o'rganadi. Hammasi lokal, dalil
+bilan, `profile.adaptive` da.
+
+| Nima | Qanday | Qayerda ko'rinadi |
+| ---- | ------ | ----------------- |
+| **Takror oraliqlari** | Har HAQIQIY takror (o'rganilgan, muddati kelgan so'z; faqat `gradeCard(..., { measure: true })` — o'yinlar emas) jurnalga yoziladi (oxirgi 200). Eslash maqsaddan (90%) chetlansa ko'paytuvchi sozlanadi: `ln(0.9)/ln(r)`, har safar 30% yaqinlashadi, [0.6, 1.5], 86–94% da o'zgarmaydi, kamida 40 sinov. Faqat bitirilgan so'zlarga (3-takrordan) | Profil, bosh ekranda bir martalik xabar |
+| **Eng yaxshi vaqt** | Soat bo'yicha aniqlik (kamida 20 javob) | Profil — eslatmani bir bosishda shu soatga |
+| **Kunlik maqsad** | Oxirgi 7 kunda doim oshib bajarilsa — oshirish, deyarli bajarilmasa — tushirish TAKLIFI (o'zi o'zgartirmaydi) | Profil |
+| **Qiyin so'z** | 4+ marta unutilgan (va hali uzoq xotirada emas) so'z seansda birinchi uchraganda — savol emas, qayta tanishtiruv: bolaning o'z ilgagi va BOSHQA xotira usuli | Dars |
+| **Yuklama nazorati** | Takror navbati 20/40/80 dan oshsa darsdagi yangi so'zlar 4→3→2→1 (nolga tushmaydi) | Dars oldidagi ro'yxat, Profil |
+| **Oqim (flow)** | Seans ichida: 5 ta ketma-ket to'g'ri → mashq bir pog'ona qiyinroq (8 ta → ikki), oxirgi 3 tadan 2 xato → osonroq (`difficultyOffset`) | Mashqlar turi |
+
+Qoida: foydalanuvchiga tegishli sozlamalar (maqsad, eslatma soati) jim
+o'zgartirilmaydi — faqat taklif. Algoritm o'zgarishlari esa doim
+izohlanadi.
+
 ## 🧠 Mnemonika
 
 Pastki menyudagi bo'lim (`/books`), to'rt qism:
