@@ -933,3 +933,34 @@ describe('pickActiveRecallType — faol eslash', () => {
     expect(types.has('recall')).toBe(true)
   })
 })
+
+describe('pickExerciseType — oqim siljishi', () => {
+  const base = {
+    id: 'en:apple',
+    word: 'apple',
+    translation: 'olma',
+    language: 'en' as const,
+    interval: 0,
+    repetitions: 0,
+    easeFactor: 2.5,
+    dueDate: 0,
+    createdAt: 0,
+    lastReviewedAt: null,
+    totalReviews: 1,
+    lapses: 0,
+  }
+  const pool = ['pear', 'plum', 'fig', 'kiwi'].map((word) => ({ ...base, id: `en:${word}`, word, translation: word }))
+
+  it('qiyinroq: yangi so‘zda ham yozma eslash pog‘onasi', async () => {
+    const { pickExerciseType } = await import('./generate')
+    const type = pickExerciseType({ card: base, pool, allowAudio: false, difficultyOffset: 4, random: () => 0 })
+    expect(['recall', 'construction', 'spelling']).toContain(type)
+  })
+
+  it('osonroq: bitirilgan so‘zda ham tanib olishga tushadi', async () => {
+    const { pickExerciseType } = await import('./generate')
+    const mature = { ...base, repetitions: 1 }
+    const type = pickExerciseType({ card: mature, pool, allowAudio: false, difficultyOffset: -1, random: () => 0 })
+    expect(type).toBe('recognition')
+  })
+})

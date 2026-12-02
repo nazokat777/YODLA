@@ -39,6 +39,12 @@ export interface GenerateExerciseOptions {
    */
   stage?: number
   /**
+   * OQIM moslashuvi (`core/adaptive` flowOffset): −1 — osonroq, +1/+2 —
+   * qiyinroq. Zinapoya `repetitions + stage + offset` ga qaraydi; natija
+   * manfiy bo'lmaydi (eng pastki pog'ona — tanib olish).
+   */
+  difficultyOffset?: number
+  /**
    * Berilmasligi kerak bo'lgan mashq turlari.
    *
    * O'zlashtirish halqasi shuni talab qiladi: so'z ketma-ket ikki xil
@@ -365,12 +371,20 @@ function isTypeAvailable(type: ExerciseType, options: GenerateExerciseOptions): 
  * (u har doim mumkin).
  */
 export function pickExerciseType(options: GenerateExerciseOptions): ExerciseType {
-  const { card, stage = 0, excludeTypes = [], preferType, forceType, random = Math.random } = options
+  const {
+    card,
+    stage = 0,
+    difficultyOffset = 0,
+    excludeTypes = [],
+    preferType,
+    forceType,
+    random = Math.random,
+  } = options
 
   // Majburiy tur pog'onadan yuqori turadi — u mumkin bo'lsa
   if (forceType && isTypeAvailable(forceType, options)) return forceType
 
-  const effectiveRepetitions = card.repetitions + stage
+  const effectiveRepetitions = Math.max(0, card.repetitions + stage + difficultyOffset)
 
   for (const step of DIFFICULTY_LADDER) {
     if (effectiveRepetitions < step.minRepetitions) continue

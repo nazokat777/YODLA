@@ -119,3 +119,26 @@ export function newWordsBudget(dueCount: number, base: number): number {
   if (dueCount <= 80) return Math.max(1, base - 2)
   return 1
 }
+
+/**
+ * OQIM (FLOW) — seans ichida qiyinlikni bolaga moslash.
+ *
+ * Csikszentmihalyi: diqqat eng yuqori bo'lgan holat — vazifa mahoratdan
+ * BIROZ qiyin bo'lganda. Juda oson — zerikish, juda qiyin — xavotir.
+ * Ilova oxirgi javoblarga qarab mashq turini ko'taradi yoki tushiradi:
+ *  - oxirgi 3 tadan 2 tasi xato → bir pog'ona OSONROQ (tanib olish);
+ *  - 5 ta ketma-ket to'g'ri → bir pog'ona QIYINROQ;
+ *  - 8 ta ketma-ket to'g'ri → ikki pog'ona.
+ *
+ * Qaytaradi: mashq zinapoyasiga qo'shiladigan siljish (−1 … +2).
+ */
+export function flowOffset(recent: readonly boolean[]): number {
+  const last3 = recent.slice(-3)
+  if (last3.length >= 2 && last3.filter((correct) => !correct).length >= 2) return -1
+
+  let streak = 0
+  for (let i = recent.length - 1; i >= 0 && recent[i]; i -= 1) streak += 1
+  if (streak >= 8) return 2
+  if (streak >= 5) return 1
+  return 0
+}

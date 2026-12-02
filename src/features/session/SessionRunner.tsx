@@ -1,4 +1,4 @@
-import { isLeech } from '@/core/adaptive'
+import { flowOffset, isLeech } from '@/core/adaptive'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Button } from '@/components/ui/Button'
@@ -312,6 +312,11 @@ export function SessionRunner({
   }, [])
   /** Ketma-ket to'g'ri javoblar — seans ichidagi holat, saqlanmaydi */
   const [combo, setCombo] = useState(0)
+  /**
+   * Oxirgi javoblar (to'g'ri/xato) — OQIM moslashuvi: ketma-ket to'g'ri
+   * topilsa mashq qiyinlashadi, adashilsa osonlashadi (`flowOffset`).
+   */
+  const recentResultsRef = useRef<boolean[]>([])
   /** Shu javob bilan so'z O'ZLASHTIRILDI — bayram uchun */
   const [justMastered, setJustMastered] = useState(false)
   /** Kombo pog'onasi bayrami — qisqa vaqt ko'rinadi */
@@ -426,6 +431,9 @@ export function SessionRunner({
       partners: cards,
       allowAudio,
       stage: step.stage,
+      // Oqim: bola zerikmasin va qo'rqmasin — zinapoya oxirgi javoblarga
+      // qarab siljiydi
+      difficultyOffset: flowOffset(recentResultsRef.current),
       excludeTypes,
       preferType,
     }
@@ -704,6 +712,8 @@ export function SessionRunner({
     // javobning XP siga qo'shiladi va bitta tranzaksiyada saqlanadi
     const streak = nextCombo(combo, result)
     setCombo(streak)
+    // Oqim moslashuvi uchun — oxirgi javoblar (keyingi mashq qiyinligi)
+    recentResultsRef.current = [...recentResultsRef.current, result !== 'wrong'].slice(-10)
     if (streak > bestComboRef.current) bestComboRef.current = streak
 
     setIsSaving(true)

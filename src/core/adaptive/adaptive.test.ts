@@ -119,3 +119,17 @@ describe('newWordsBudget — yuklama nazorati', () => {
     expect(newWordsBudget(500, 1)).toBe(1)
   })
 })
+
+describe('flowOffset — seans ichida qiyinlik', () => {
+  it('ketma-ket to‘g‘ri — qiyinlashadi, ketma-ket xato — osonlashadi', async () => {
+    const { flowOffset } = await import('./insights')
+    expect(flowOffset([])).toBe(0)
+    expect(flowOffset([true, true, true, true])).toBe(0)
+    expect(flowOffset([true, true, true, true, true])).toBe(1)
+    expect(flowOffset(Array.from({ length: 8 }, () => true))).toBe(2)
+    expect(flowOffset([true, true, false, true, false])).toBe(-1)
+    expect(flowOffset([false, false])).toBe(-1)
+    // Bitta xato — hali tushirmaydi
+    expect(flowOffset([true, true, true, false])).toBe(0)
+  })
+})
