@@ -248,3 +248,17 @@ describe('nextUnitOfBook', () => {
     expect(nextUnitOfBook([units[1]!], 'qiroat-1-kitob')).toBeNull()
   })
 })
+
+describe('newWordsToday', () => {
+  it('faqat bugun BIRINCHI marta ko‘rilganlar, takrorlar emas', async () => {
+    const { newWordsToday } = await import('./books')
+    const today = 1_000_000
+    const cards = [
+      card('a', { topic: 'Qiroat 1-kitob 1-dars', firstSeenAt: today + 5, totalReviews: 1 }),
+      // Eski so'z, bugun takrorlangan
+      card('b', { topic: 'Qiroat 1-kitob 1-dars', firstSeenAt: today - 86_400_000, lastReviewedAt: today + 9 }),
+      card('c', { topic: 'Qiroat 2-kitob 1-dars', firstSeenAt: today + 7 }),
+    ]
+    expect(newWordsToday(cards, 'qiroat-1-kitob', today)).toBe(1)
+  })
+})

@@ -252,6 +252,7 @@ export async function gradeCard(
       interval,
       dueDate: addDays(startOfDay(now), interval),
       lastReviewedAt: now,
+      firstSeenAt: existing.firstSeenAt ?? (existing.totalReviews === 0 ? now : undefined),
       totalReviews: existing.totalReviews + 1,
       lapses: failed ? existing.lapses + 1 : existing.lapses,
     }

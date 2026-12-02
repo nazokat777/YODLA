@@ -141,3 +141,13 @@ export function nextUnitOfBook(
   )
   return unit?.id ?? null
 }
+
+/**
+ * Kitobdan BUGUN birinchi marta o'rganilgan so'zlar — reja vazifasi shu.
+ *
+ * Kunlik `cardIds` YARAMAYDI: unda takrorlangan eski so'zlar ham bor va
+ * faqat takror qilgan bola ham "bugungi vazifa bajarildi" ko'rardi.
+ */
+export function newWordsToday(cards: readonly CardRecord[], bookId: string, dayStart: number): number {
+  return cardsOfBook(cards, bookId).filter((card) => (card.firstSeenAt ?? 0) >= dayStart).length
+}

@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom'
 import { PATHS } from '@/app/paths'
 import { Panel } from '@/components/ui/Panel'
 import { ProgressBar } from '@/components/ui/ProgressBar'
-import { db, getDailyStat, planKey } from '@/core/db'
-import { buildBooks, dailyTask, nextUnitOfBook, planPace, planProgress } from '@/core/books'
+import { computeLanguageStats, db, planKey } from '@/core/db'
+import { buildBooks, dailyTask, newWordsToday, nextUnitOfBook, planPace, planProgress } from '@/core/books'
+import { newWordsBudget } from '@/core/adaptive'
+import { LESSON_NEW_WORDS } from '@/core/lesson/order'
+import { startOfDay } from '@/lib/date'
 import { LinkButton } from '@/components/ui/LinkButton'
 import { buildUnits } from '@/core/path'
 import { useTopicOrder } from './useTopicOrder'
@@ -31,11 +34,10 @@ export function PlanCard({ cards }: PlanCardProps) {
 
   const state = useLiveQuery(async () => {
     if (!learningLanguage) return null
-    const [profile, daily] = await Promise.all([db.profile.get('me'), getDailyStat()])
+    const profile = await db.profile.get('me')
     return {
       language: learningLanguage,
       plans: profile?.studyPlans ?? {},
-      doneToday: daily.cardIds.length,
     }
   }, [learningLanguage])
 
@@ -85,7 +87,19 @@ export function PlanCard({ cards }: PlanCardProps) {
   const progress = planProgress(book, plan, Date.now())
   // Qolgan kunlarga bo'linadi: bugun orqada qolinsa, ulush o'zi oshadi
   const pace = planPace(book, Math.max(1, plan.days - (progress.dayNumber - 1)))
-  const task = dailyTask(pace, progress, state.doneToday)
+  const task = dailyTask(
+    pace,
+    progress,
+    newWordsToday(cards, book.id, startOfDay(Date.now())),
+  )
+  /*
+   * Yuklama nazorati bilan KELISHUV: takror navbati katta bo'lsa dars
+   * yangi so'zni kamroq beradi — reja ham shuni aytadi va tugma avval
+   * takrorga olib boradi. Aks holda karta "18 ta yangi so'z" deb, dars
+   * esa 2 tadan berib, bola ikki xil gap eshitardi.
+   */
+  const due = computeLanguageStats(cards, Date.now()).due
+  const overloaded = newWordsBudget(due, LESSON_NEW_WORDS) < LESSON_NEW_WORDS
   // Tugma REJADAGI kitobning keyingi darsini ochadi, umumiy joriy darsni emas
   const nextUnitId =
     topicOrder === null
@@ -129,15 +143,25 @@ export function PlanCard({ cards }: PlanCardProps) {
                 ? `${progress.ahead} so‘z oldinda 🚀`
                 : 'Rejada ketyapsiz'}
           </p>
+          {overloaded && !task.done && (
+            <p className="mt-2 rounded-xl bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-ink-600" data-testid="plan-card-load">
+              🧬 Takror navbatida {due} ta so‘z — bugun avval ular. Yangi so‘zlar kamroq beriladi,
+              reja navbat kamaygach o‘zi tenglashadi.
+            </p>
+          )}
           {!task.done && (
             <LinkButton
-              to={nextUnitId ? PATHS.lessonById(nextUnitId) : PATHS.lesson}
+              to={overloaded ? PATHS.review : nextUnitId ? PATHS.lessonById(nextUnitId) : PATHS.lesson}
               block
               size="lg"
               className="mt-3"
               data-testid="plan-card-start"
             >
-              {task.minDone ? 'Davom etish' : `Boshlash · kamida ${task.minWords} so‘z`}
+              {overloaded
+                ? `Avval takror · ${due} ta`
+                : task.minDone
+                  ? 'Davom etish'
+                  : `Boshlash · kamida ${task.minWords} so‘z`}
             </LinkButton>
           )}
         </>

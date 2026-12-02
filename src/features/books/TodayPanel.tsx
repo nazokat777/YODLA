@@ -105,8 +105,8 @@ export function TodayPanel({
     {
       id: 'min',
       icon: '🧱',
-      title: `Minimal planka — ${minWords} ta yangi so‘z`,
-      hint: 'Eng yomon kuningizda ham shuncha. Bajarilsa — zanjir uzilmaydi.',
+      title: `Minimal planka — ${minWords} ta so‘z mashqi`,
+      hint: 'Yangi yoki takror — eng yomon kuningizda ham shuncha. Bajarilsa, zanjir uzilmaydi.',
       done: doneToday >= minWords,
       auto: true,
       to: lessonTo,

@@ -15,6 +15,7 @@ import {
 } from '@/core/db'
 import {
   buildBooks,
+  newWordsToday,
   nextUnitOfBook,
   dailyTask,
   planPace,
@@ -145,7 +146,9 @@ export function BooksScreen() {
       const plan: StudyPlan = { ...record }
       const progress = planProgress(book, plan, Date.now())
       const pace = planPace(book, Math.max(1, plan.days - (progress.dayNumber - 1)))
-      return { task: dailyTask(pace, progress, fresh.doneToday), bookId: book.id }
+      // Reja faqat shu kitobning BUGUN birinchi ko'rilgan so'zlarini sanaydi
+      const newToday = newWordsToday(fresh.cards, book.id, fresh.dayKey)
+      return { task: dailyTask(pace, progress, newToday), bookId: book.id }
     }
     return null
   }, [fresh])
@@ -233,7 +236,7 @@ export function BooksScreen() {
                   <BookPlanCard
                     book={book}
                     plan={record ? { ...record } : null}
-                    doneToday={fresh.doneToday}
+                    doneToday={newWordsToday(fresh.cards, book.id, fresh.dayKey)}
                     nextUnitId={nextUnitOfBook(units, book.id)}
                     open={openBookId === book.id}
                     onToggle={() => setOpenBookId(openBookId === book.id ? null : book.id)}

@@ -265,6 +265,65 @@ describe('HomeScreen — bugungi reja', () => {
     expect(await screen.findByTestId('plan-card-start')).toHaveTextContent('kamida 1 so‘z')
   })
 
+  it('bugungi TAKROR rejadagi yangi so‘z sifatida sanalmaydi', async () => {
+    await db.cards.clear()
+    await db.profile.clear()
+    await addMissingCards([
+      { word: 'a', translation: 'aa', language: 'en', topic: 'Kitob 1 · 1-dars', level: 'A1' },
+      { word: 'b', translation: 'bb', language: 'en', topic: 'Kitob 1 · 1-dars', level: 'A1' },
+      { word: 'old', translation: 'eski', language: 'en', topic: 'Kitob 1 · 0-dars', level: 'A1' },
+    ])
+    const { createProfile, recordAnswer } = await import('@/core/db')
+    const { startOfDay } = await import('@/lib/date')
+    // Eski so'z kecha o'rganilgan, bugun takrorlandi
+    await db.cards.update('en:old', { totalReviews: 3, firstSeenAt: startOfDay(Date.now()) - 86_400_000 })
+    await recordAnswer({ cardId: 'en:old', verdict: 'correct', dailyGoalWords: 20 })
+    await db.profile.put({
+      ...createProfile(),
+      studyPlans: {
+        'en:kitob-1': { bookId: 'kitob-1', days: 2, startedAt: startOfDay(Date.now()), learnedAtStart: 1 },
+      },
+    })
+
+    renderScreen()
+
+    const card = await screen.findByTestId('plan-card')
+    // Vazifa: 1 ta yangi so'z, bajarilgani 0 — takror hisobga kirmadi
+    expect(card).toHaveTextContent('0/1')
+    expect(card).not.toHaveTextContent('bajarildi')
+  })
+
+  it('takror navbati katta bo‘lsa reja avval takrorga yo‘naltiradi', async () => {
+    await db.cards.clear()
+    await db.profile.clear()
+    await addMissingCards([
+      ...Array.from({ length: 30 }, (_, i) => ({
+        word: `w${i}`,
+        translation: `t${i}`,
+        language: 'en' as const,
+        topic: 'Kitob 1 · 1-dars',
+        level: 'A1' as const,
+      })),
+      { word: 'n', translation: 'nn', language: 'en', topic: 'Kitob 1 · 2-dars', level: 'A1' },
+    ])
+    await db.cards.where('id').startsWith('en:w').modify({ totalReviews: 2, repetitions: 1, dueDate: 0 })
+    const { createProfile } = await import('@/core/db')
+    const { startOfDay } = await import('@/lib/date')
+    await db.profile.put({
+      ...createProfile(),
+      studyPlans: {
+        'en:kitob-1': { bookId: 'kitob-1', days: 10, startedAt: startOfDay(Date.now()), learnedAtStart: 30 },
+      },
+    })
+
+    renderScreen()
+
+    expect(await screen.findByTestId('plan-card-load')).toHaveTextContent('30 ta so‘z')
+    const start = screen.getByTestId('plan-card-start')
+    expect(start).toHaveTextContent('Avval takror · 30 ta')
+    expect(start).toHaveAttribute('href', '/review')
+  })
+
   it('reja bo‘lsa qahramon tugmasi ham REJADAGI kitobning darsiga olib boradi', async () => {
     await db.cards.clear()
     await db.profile.clear()

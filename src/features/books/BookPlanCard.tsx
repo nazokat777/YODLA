@@ -18,7 +18,7 @@ interface BookPlanCardProps {
   book: BookStats
   /** Belgilangan reja (yo'q bo'lsa `null`) */
   plan: StudyPlan | null
-  /** Bugun ko'rilgan noyob so'zlar */
+  /** Shu kitobdan bugun BIRINCHI marta o'rganilgan so'zlar (`newWordsToday`) */
   doneToday: number
   /** Shu kitobning keyingi darsi (bo'lim id) — tugma shu yerga */
   nextUnitId?: string | null

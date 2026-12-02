@@ -54,6 +54,12 @@ export interface Card {
    * "bugun bitta ilgak yozdim" bandi shundan avtomatik belgilanadi.
    */
   mnemonicAt?: number
+  /**
+   * So'z BIRINCHI marta mashq qilingan vaqt. O'quv rejasi "bugun nechta
+   * YANGI so'z" ni shundan sanaydi — kunlik ro'yxat (`cardIds`) takrorlarni
+   * ham o'z ichiga oladi va yangi so'z o'rnida hisoblanib ketardi.
+   */
+  firstSeenAt?: number
   /** Vizual bog'lanish uchun rasm */
   imageUrl?: string
 }

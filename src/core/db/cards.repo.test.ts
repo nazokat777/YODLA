@@ -483,3 +483,16 @@ describe('gradeCard — o‘zini o‘zi sozlaydigan oraliq', () => {
     expect(updated.interval).toBe(23)
   })
 })
+
+describe('gradeCard — firstSeenAt', () => {
+  it('birinchi mashqda yoziladi, keyin o‘zgarmaydi', async () => {
+    const { db } = await import('./db')
+    const { addMissingCards, gradeCard } = await import('./cards.repo')
+    await db.cards.clear()
+    await addMissingCards([{ word: 'fig', translation: 'anjir', language: 'en' }], 0)
+
+    await gradeCard('en:fig', 5, 1_000)
+    await gradeCard('en:fig', 5, 9_000)
+    expect((await db.cards.get('en:fig'))?.firstSeenAt).toBe(1_000)
+  })
+})
