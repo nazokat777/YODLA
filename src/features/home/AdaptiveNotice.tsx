@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router-dom'
 import { PATHS } from '@/app/paths'
 import { Panel } from '@/components/ui/Panel'
+import { measuredRetention } from '@/core/adaptive'
 import { db } from '@/core/db'
 
 /** Oxirgi ko'rilgan sozlash vaqti — faqat shu qurilmada */
@@ -26,8 +27,11 @@ function readSeen(): number {
  */
 export function AdaptiveNotice() {
   const [seenAt, setSeenAt] = useState(readSeen)
-  const history = useLiveQuery(async () => (await db.profile.get('me'))?.adaptive?.modifierHistory)
+  const adaptive = useLiveQuery(async () => (await db.profile.get('me'))?.adaptive)
+  const history = adaptive?.modifierHistory
   const last = history?.at(-1)
+  // HOZIRGI eslash darajasi — Profildagi raqam bilan bir xil bo'lsin
+  const retention = measuredRetention(adaptive?.recallLog ?? []) ?? last?.retention ?? 0
 
   if (!last || last.at <= seenAt) return null
 
@@ -52,7 +56,7 @@ export function AdaptiveNotice() {
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-bold">Ilova sizga moslashdi</p>
           <p className="text-ink-600">
-            Siz takrorda {Math.round(last.retention * 100)}% so‘zni eslayapsiz —{' '}
+            Siz takrorda {Math.round(retention * 100)}% so‘zni eslayapsiz —{' '}
             {longer
               ? 'shuning uchun so‘zlar endi biroz kechroq qaytadi: bilganingizga vaqt ketmaydi.'
               : 'shuning uchun so‘zlar endi biroz ertaroq qaytadi: unutilmasdan oldin.'}

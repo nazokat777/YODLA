@@ -11,6 +11,7 @@ import {
 } from '@/core/adaptive'
 import { computeLanguageStats, db, getAllCards, getDailyStatsSince } from '@/core/db'
 import { addDays, startOfDay } from '@/lib/date'
+import { formatDayMonth } from '@/lib/format'
 import { LESSON_NEW_WORDS } from '@/core/lesson/order'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 
@@ -91,7 +92,7 @@ export function AdaptivePanel() {
                   : 'Oraliqlar aynan sizga mos — o‘zgartirish kerak emas.'}
               {lastChange && (
                 <span className="block">
-                  Oxirgi sozlash: {new Date(lastChange.at).getDate()}-kun, ×{lastChange.value}.
+                  Oxirgi sozlash: {formatDayMonth(lastChange.at)}, ×{lastChange.value}.
                 </span>
               )}
             </p>
