@@ -34,6 +34,7 @@ import { StreakTierToast } from './StreakTierToast'
 import { Companion } from './Companion'
 import { WordOfDay } from './WordOfDay'
 import { PlanCard } from './PlanCard'
+import { AdaptiveNotice } from './AdaptiveNotice'
 import { InstallCard } from '@/components/ui/InstallCard'
 import { currentUnitId } from '@/features/lesson/currentUnit'
 
@@ -214,6 +215,9 @@ export function HomeScreen() {
 
       {/* O'rnatish — faqat brauzer taklif qilsa; bosh ekran ikonkasi = kunlik signal */}
       <InstallCard />
+
+      {/* Ilova o'zini sozlagan bo'lsa — bir marta aytiladi */}
+      <AdaptiveNotice />
 
       {/* Bugungi reja — "nima qilishim kerak" savoliga bir qarashda javob */}
       <PlanCard cards={cards} />
