@@ -322,7 +322,7 @@ function FamilyIntro({ family, onStart }: { family: VerbFamily; onStart: () => v
             {family.emoji}
           </span>
           <div>
-            <p className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-extrabold tracking-wider text-brand-700">
+            <p className="inline-block rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-extrabold tracking-wider text-brand-700">
               {family.pattern}
             </p>
             <h2 className="mt-1 text-lg font-extrabold">{family.title}</h2>
