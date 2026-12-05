@@ -722,12 +722,13 @@ export async function recordVerbAnswer(
   kind: VerbExerciseKind,
   diagnosis: VerbErrorDiagnosis | null,
   verbBase: string,
+  given?: string,
 ): Promise<void> {
   await db.transaction('rw', db.profile, async () => {
     const profile = (await db.profile.get('me')) ?? createProfile()
     await db.profile.put({
       ...profile,
-      verbStats: addVerbAnswer(profile.verbStats, kind, diagnosis, verbBase),
+      verbStats: addVerbAnswer(profile.verbStats, kind, diagnosis, verbBase, given),
     })
   })
 }

@@ -45,6 +45,11 @@ export interface VerbAdaptiveStats {
   recallLog?: number[]
   /** Leitner oraliqlari ko'paytuvchisi (1 — standart) */
   intervalModifier?: number
+  /**
+   * Har xato turidan bolaning O'Z oxirgi xatolari ("go → goed") — panelda
+   * umumiy misol emas, uning shaxsiy xatosi ko'rsatiladi. Har turdan 3 ta.
+   */
+  examples?: Partial<Record<VerbErrorType, string[]>>
 }
 
 /** Ikki so'z orasidagi tahrir masofasi — yozishdagi kichik xatoni aniqlash */
@@ -82,6 +87,13 @@ export function diagnoseVerbError(
 ): VerbErrorDiagnosis | null {
   const verb = exercise.verb
   const given = answer.trim().toLowerCase()
+  /*
+   * "-ed" shakl ba'zan HAQIQIY shakl: show → showed. Unda uni tanlash
+   * "-ed odati" emas (o'lchandi — jonli tekshiruvda shunday noto'g'ri
+   * tashxis chiqqan), balki 2-/3-shaklni almashtirish.
+   */
+  const fakeEd = regularized(verb.base)
+  const edIsReal = [verb.past, verb.participle].some((form) => form.split('/').includes(fakeEd))
 
   if (exercise.kind === 'meaning') return given === exercise.correct ? null : { type: 'meaning' }
 
@@ -89,16 +101,14 @@ export function diagnoseVerbError(
     const tokens = given.split(/\s+/)
     if (tokens.join(' ') === exercise.answer.join(' ').toLowerCase()) return null
     // -ed tuzoq plitkasi tanlangan — aks holda shakllar tartibi chalkashgan
-    return { type: tokens.includes(regularized(verb.base)) ? 'overregularize' : 'form-swap' }
+    return { type: !edIsReal && tokens.includes(fakeEd) ? 'overregularize' : 'form-swap' }
   }
 
   const expected = exercise.kind === 'cloze' ? verb.past : formOf(verb, exercise.ask)
   if (isCorrectForm(expected, given)) return null
 
-  // -ed: aniq "to'g'rilangan" shakl yoki fe'l + ed (yozishda: "buyed", "taked")
-  if (given === regularized(verb.base) || (given.endsWith('ed') && given.startsWith(verb.base.slice(0, 2)))) {
-    return { type: 'overregularize' }
-  }
+  // -ed: aniq "to'g'rilangan" shakl (goed, buyed)
+  if (!edIsReal && given === fakeEd) return { type: 'overregularize' }
 
   const askedPast = exercise.kind === 'cloze' || exercise.ask === 'past'
   const otherForm = askedPast ? verb.participle : verb.past
@@ -113,6 +123,11 @@ export function diagnoseVerbError(
   )
   if (other) return { type: 'other-verb', confusedWith: other.base }
 
+  // Yozishda fe'l + ed ning boshqa ko'rinishi: "taked", "drinked"
+  if (!edIsReal && given.endsWith('ed') && given.startsWith(verb.base.slice(0, 2))) {
+    return { type: 'overregularize' }
+  }
+
   if (exercise.kind === 'type' && editDistance(given, expected.split('/')[0]!) <= 2) {
     return { type: 'spelling' }
   }
@@ -126,12 +141,15 @@ export function addVerbAnswer(
   kind: VerbExerciseKind,
   diagnosis: VerbErrorDiagnosis | null,
   verbBase: string,
+  /** Bola nima javob berdi — xato misoli uchun */
+  given?: string,
 ): VerbAdaptiveStats {
   const next: VerbAdaptiveStats = {
     ...stats,
     errors: { ...stats?.errors },
     kinds: { ...stats?.kinds },
     confusions: { ...stats?.confusions },
+    examples: { ...stats?.examples },
   }
   const kindStat = next.kinds![kind] ?? { answered: 0, correct: 0 }
   next.kinds![kind] = {
@@ -140,6 +158,11 @@ export function addVerbAnswer(
   }
   if (diagnosis) {
     next.errors![diagnosis.type] = (next.errors![diagnosis.type] ?? 0) + 1
+    if (given && kind !== 'meaning' && kind !== 'triplet') {
+      const example = `${verbBase} → ${given.trim().toLowerCase()}`
+      const list = (next.examples![diagnosis.type] ?? []).filter((item) => item !== example)
+      next.examples![diagnosis.type] = [example, ...list].slice(0, 3)
+    }
     if (diagnosis.confusedWith) {
       const key = `${verbBase}>${diagnosis.confusedWith}`
       next.confusions![key] = (next.confusions![key] ?? 0) + 1

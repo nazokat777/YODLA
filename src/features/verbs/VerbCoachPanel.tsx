@@ -48,9 +48,17 @@ export function VerbCoachPanel({ stats }: { stats: VerbAdaptiveStats | undefined
           <li className="rounded-xl bg-flame-500/10 px-3 py-2" data-testid="coach-habit">
             <p className="font-bold">🎯 Odatiy xato</p>
             {habit ? (
-              <p className="text-xs text-ink-600">
-                {ERROR_ADVICE[habit.type].title} — {habit.count} marta. {ERROR_ADVICE[habit.type].tip}
-              </p>
+              <>
+                <p className="text-xs text-ink-600">
+                  {ERROR_ADVICE[habit.type].title} — {habit.count} marta. {ERROR_ADVICE[habit.type].tip}
+                </p>
+                {(stats?.examples?.[habit.type]?.length ?? 0) > 0 && (
+                  <p lang="en" className="mt-1 text-xs font-semibold text-flame-700" data-testid="coach-examples">
+                    <span lang="uz">Sizning xatolaringiz: </span>
+                    {stats!.examples![habit.type]!.join(' · ')}
+                  </p>
+                )}
+              </>
             ) : (
               <p className="text-xs text-ink-600">
                 Takrorlanadigan xato turi yo‘q — zo‘r! ({answered} ta javob tahlil qilindi)

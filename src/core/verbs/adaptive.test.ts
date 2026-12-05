@@ -141,3 +141,17 @@ describe('gradeVerb — oraliq ko‘paytuvchisi', () => {
     expect(gradeVerb({ box: 1, due: 0, lapses: 0 }, true, 0, 1.5).due).toBe(4.5 * DAY)
   })
 })
+
+describe('tashxis — "-ed" haqiqiy shakl bo‘lgan fe‘llar', () => {
+  it('show: 3-shakl so‘ralganda "showed" — almashtirish, -ed odati EMAS', () => {
+    const exercise: VerbExercise = { kind: 'form', verb: verb('show'), ask: 'participle', correct: 'shown', options: [] }
+    expect(diagnoseVerbError(exercise, 'showed', ALL_IRREGULAR_VERBS)?.type).toBe('form-swap')
+  })
+
+  it('o‘z xatolari misol sifatida saqlanadi (har turdan 3 ta, takrorlanmasdan)', () => {
+    let stats = addVerbAnswer(undefined, 'form', { type: 'overregularize' }, 'go', 'goed')
+    stats = addVerbAnswer(stats, 'form', { type: 'overregularize' }, 'go', 'goed')
+    stats = addVerbAnswer(stats, 'type', { type: 'overregularize' }, 'buy', 'Buyed ')
+    expect(stats.examples?.overregularize).toEqual(['buy → buyed', 'go → goed'])
+  })
+})

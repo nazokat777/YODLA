@@ -199,6 +199,7 @@ export function VerbLessonScreen() {
         exercise.kind,
         diagnoseVerbError(exercise, answer, ALL_IRREGULAR_VERBS),
         exercise.verb.base,
+        answer,
       ).catch(() => {})
 
       // XP, streak, kunlik maqsad — asosiy ilova bilan bir tizim
