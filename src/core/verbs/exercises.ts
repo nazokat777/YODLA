@@ -200,3 +200,29 @@ export function splitChange(base: string, form: string): [string, string] {
   while (index < base.length && index < form.length && base[index] === form[index]) index += 1
   return [form.slice(0, index), form.slice(index)]
 }
+
+/**
+ * Aniq bir TURDAGI mashq — qutidan qat'i nazar (moslashuv uchun: zaif
+ * mashq turiga qo'shimcha). `trap` — variantlar orasida albatta
+ * bo'lishi kerak shakl (kontrast: adashtiriladigan fe'lning shakli).
+ */
+export function exerciseOfKind(
+  verb: IrregularVerb,
+  kind: VerbExercise['kind'],
+  pool: readonly IrregularVerb[],
+  random: RandomSource = Math.random,
+  trap?: string,
+): VerbExercise | null {
+  if (kind === 'form') {
+    const ask: VerbForm = random() < 0.5 ? 'past' : 'participle'
+    const correct = formOf(verb, ask)
+    const distractors = distinctOptions(
+      correct,
+      [...(trap ? [trap] : []), ...formDistractors(verb, ask, pool, random)],
+      3,
+    )
+    return { kind, verb, ask, correct, options: shuffle([correct, ...distractors], random) }
+  }
+  // Qolgan turlar — qutiga qarab tuzilgan ro'yxatdan (eng to'liq quti: 2)
+  return exercisesFor(verb, kind === 'meaning' ? 0 : 2, pool, random).find((item) => item.kind === kind) ?? null
+}

@@ -30,11 +30,17 @@ export function gradeVerb(
   current: VerbProgress | undefined,
   correct: boolean,
   now: number,
+  /**
+   * Moslashuv: oraliq ko'paytuvchisi (`core/verbs/adaptive`). Faqat
+   * 2-qutidan yuqorida — birinchi takrorlar o'rganish bosqichi.
+   */
+  modifier = 1,
 ): VerbProgress {
   const box = correct ? Math.min(MAX_BOX, (current?.box ?? 0) + 1) : 1
+  const days = BOX_INTERVAL_DAYS[box]! * (box >= 2 ? modifier : 1)
   return {
     box,
-    due: now + BOX_INTERVAL_DAYS[box]! * DAY_MS,
+    due: now + Math.round(days * DAY_MS),
     lapses: (current?.lapses ?? 0) + (correct ? 0 : 1),
   }
 }

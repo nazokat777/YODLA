@@ -1,3 +1,4 @@
+import type { VerbAdaptiveStats } from '@/core/verbs/adaptive'
 import type { Card, ExerciseType, LevelCode } from '@/core/types'
 
 /**
@@ -168,6 +169,12 @@ export interface ProfileRecord {
    * Ixtiyoriy: eski profillarda yo'q.
    */
   irregularVerbs?: Record<string, { box: number; due: number; lapses: number }>
+  /**
+   * Fe'llar murabbiyi nimani o'rgandi (`core/verbs/adaptive`): xato
+   * turlari, mashq turlari aniqligi, adashtiriladigan juftlar, takror
+   * oraliqlari. Ixtiyoriy.
+   */
+  verbStats?: VerbAdaptiveStats
 }
 
 /** Ilova foydalanuvchi haqida nimani o'rgangan */

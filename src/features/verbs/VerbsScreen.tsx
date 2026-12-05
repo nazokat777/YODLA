@@ -8,6 +8,7 @@ import { ALL_IRREGULAR_VERBS, VERB_FAMILIES } from '@/content/irregularVerbs'
 import { db } from '@/core/db'
 import { dueVerbs, familyStars, MAX_BOX } from '@/core/verbs'
 import { cn } from '@/lib/cn'
+import { VerbCoachPanel } from './VerbCoachPanel'
 
 /** Duolingo kabi zigzag — markaz, o'ng, markaz, chap */
 const ZIGZAG = ['ms-0', 'ms-12', 'ms-24', 'ms-12'] as const
@@ -21,7 +22,11 @@ const ZIGZAG = ['ms-0', 'ms-12', 'ms-24', 'ms-12'] as const
  * 1-qutida ⭐, 3-qutida ⭐⭐, 5-qutida (uzoq xotira) ⭐⭐⭐.
  */
 export function VerbsScreen() {
-  const progress = useLiveQuery(async () => (await db.profile.get('me'))?.irregularVerbs ?? {}, [])
+  const profileData = useLiveQuery(async () => {
+    const profile = await db.profile.get('me')
+    return { progress: profile?.irregularVerbs ?? {}, stats: profile?.verbStats }
+  }, [])
+  const progress = profileData?.progress
 
   if (!progress) {
     return (
@@ -63,6 +68,9 @@ export function VerbsScreen() {
           🔁 Takrorlash · {Math.min(due.length, 10)} ta fe‘l
         </LinkButton>
       )}
+
+      {/* Murabbiy: xato turlari, qiyin mashq, adashtiriladigan juftlar */}
+      <VerbCoachPanel stats={profileData?.stats} />
 
       <ol className="flex flex-col gap-4" data-testid="verbs-path">
         {VERB_FAMILIES.map((family, index) => {

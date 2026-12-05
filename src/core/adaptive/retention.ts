@@ -59,8 +59,12 @@ export function measuredRetention(log: readonly number[]): number | null {
  * Qaytaradi: hozirgi qiymat (o'zgarmasa) yoki yangisi. Sinov yetarli
  * bo'lmasa yoki natija maqsadga yaqin bo'lsa — o'zgarmaydi.
  */
-export function tuneModifier(log: readonly number[], current: number): number {
-  if (log.length < MIN_RECALL_SAMPLES) return current
+export function tuneModifier(
+  log: readonly number[],
+  current: number,
+  minSamples: number = MIN_RECALL_SAMPLES,
+): number {
+  if (log.length < minSamples) return current
 
   const retention = measuredRetention(log)!
   if (retention >= DEAD_ZONE.low && retention <= DEAD_ZONE.high) return current

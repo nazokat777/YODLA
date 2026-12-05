@@ -14,14 +14,21 @@ import {
   type IrregularVerb,
   type VerbFamily,
 } from '@/content/irregularVerbs'
-import { db, recordAnswer, recordLessonCompleted, saveVerbResults } from '@/core/db'
+import { db, recordAnswer, recordLessonCompleted, recordVerbAnswer, saveVerbResults } from '@/core/db'
 import {
   buildVerbLesson,
   dueVerbs,
   exercisesFor,
   familyStars,
   isCorrectForm,
+  adaptVerbLesson,
+  diagnoseVerbError,
+  dominantError,
+  ERROR_ADVICE,
+  VERB_KIND_NAMES,
+  type VerbErrorType,
   type VerbExercise,
+  type VerbLessonAdaptation,
 } from '@/core/verbs'
 import { haptic } from '@/lib/haptics'
 import { playCorrectSound, playMasteredSound, playWrongSound } from '@/lib/sound'
@@ -74,7 +81,11 @@ export function VerbLessonScreen() {
   const dailyGoalWords = useSettingsStore((s) => s.dailyGoalWords)
   const soundEnabled = useSettingsStore((s) => s.soundEnabled)
 
-  const progress = useLiveQuery(async () => (await db.profile.get('me'))?.irregularVerbs ?? {}, [])
+  const profileData = useLiveQuery(async () => {
+    const profile = await db.profile.get('me')
+    return { progress: profile?.irregularVerbs ?? {}, stats: profile?.verbStats }
+  }, [])
+  const progress = profileData?.progress
 
   const [phase, setPhase] = useState<Phase>(isReview ? 'practice' : 'intro')
   const [queue, setQueue] = useState<VerbExercise[] | null>(null)
@@ -101,16 +112,37 @@ export function VerbLessonScreen() {
       .filter((verb): verb is IrregularVerb => verb !== undefined)
   }, [family, isReview, progress])
 
+  /**
+   * Dars fe'llari BOSHIDA muzlatiladi: takror rejimida `verbs` jonli
+   * hisoblanadi va natija saqlangach (fe'llar endi "muddati kelmagan")
+   * bo'shab qolardi — yakundagi yaxshi/qiyin ro'yxatlari ham bo'sh chiqardi.
+   */
+  const [lessonVerbs, setLessonVerbs] = useState<IrregularVerb[]>([])
+  /** Boshlanishda takror vaqti kelgan fe'llar — haqiqiy xotira sinovi */
+  const measuredRef = useRef(new Set<string>())
+  /** Murabbiy darsni qanday moslashtirdi — bolaga aytiladi */
+  const [adaptation, setAdaptation] = useState<VerbLessonAdaptation | null>(null)
+
   // Navbat BIR MARTA tuziladi — progress jonli o'zgarsa ham qayta aralashmasin
   useEffect(() => {
-    if (queue !== null || !progress || verbs.length === 0) return
+    if (queue !== null || !progress || !profileData || verbs.length === 0) return
+    const now = Date.now()
     const boxOf = (base: string) => progress[base]?.box ?? 0
-    setQueue(
-      isReview
-        ? buildVerbLesson(verbs, (base) => Math.max(2, boxOf(base)), ALL_IRREGULAR_VERBS, Math.random, 20)
-        : buildVerbLesson(verbs, boxOf, ALL_IRREGULAR_VERBS),
+    const base = isReview
+      ? buildVerbLesson(verbs, (verbBase) => Math.max(2, boxOf(verbBase)), ALL_IRREGULAR_VERBS, Math.random, 20)
+      : buildVerbLesson(verbs, boxOf, ALL_IRREGULAR_VERBS)
+    // MOSLASHUV: zaif mashq turiga qo'shimcha, adashtirilgan juftlarga kontrast
+    const adapted = adaptVerbLesson(base, verbs, profileData.stats, ALL_IRREGULAR_VERBS)
+
+    measuredRef.current = new Set(
+      verbs
+        .filter((verb) => (progress[verb.base]?.box ?? 0) >= 1 && (progress[verb.base]?.due ?? Infinity) <= now)
+        .map((verb) => verb.base),
     )
-  }, [queue, progress, verbs, isReview])
+    setLessonVerbs([...verbs])
+    setAdaptation(adapted.adaptation)
+    setQueue(adapted.exercises)
+  }, [queue, progress, profileData, verbs, isReview])
 
   useEffect(
     () => () => {
@@ -124,7 +156,11 @@ export function VerbLessonScreen() {
 
   const finish = useCallback(async () => {
     setPhase('done')
-    const results = verbs.map((verb) => ({ base: verb.base, correct: !missedRef.current.has(verb.base) }))
+    const results = lessonVerbs.map((verb) => ({
+      base: verb.base,
+      correct: !missedRef.current.has(verb.base),
+      measured: measuredRef.current.has(verb.base),
+    }))
     try {
       await saveVerbResults(results)
       if (!isReview) await recordLessonCompleted()
@@ -133,7 +169,7 @@ export function VerbLessonScreen() {
     }
     if (soundEnabled) playMasteredSound()
     haptic('celebrate')
-  }, [verbs, isReview, soundEnabled])
+  }, [lessonVerbs, isReview, soundEnabled])
 
   const next = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
@@ -157,6 +193,13 @@ export function VerbLessonScreen() {
         firstTryRef.current.total += 1
         if (correct) firstTryRef.current.correct += 1
       }
+
+      // MURABBIY: xato TASHXISI (qanday xato?) — keyingi darslar shunga moslanadi
+      void recordVerbAnswer(
+        exercise.kind,
+        diagnoseVerbError(exercise, answer, ALL_IRREGULAR_VERBS),
+        exercise.verb.base,
+      ).catch(() => {})
 
       // XP, streak, kunlik maqsad — asosiy ilova bilan bir tizim
       void recordAnswer({
@@ -221,7 +264,7 @@ export function VerbLessonScreen() {
         <Panel className="text-ink-600">Bunday dars topilmadi.</Panel>
       )}
 
-      {isReview && progress && verbs.length === 0 && phase !== 'done' && (
+      {isReview && progress && verbs.length === 0 && queue === null && phase !== 'done' && (
         <div className="flex flex-col gap-3">
           <Panel className="text-center">
             <p className="text-4xl" aria-hidden="true">☕</p>
@@ -235,12 +278,30 @@ export function VerbLessonScreen() {
       )}
 
       {phase === 'intro' && family && (
-        <FamilyIntro family={family} onStart={() => setPhase('practice')} />
+        <FamilyIntro
+          family={family}
+          habit={dominantError(profileData?.stats)}
+          onStart={() => setPhase('practice')}
+        />
       )}
 
       {phase === 'practice' && exercise && queue && (
         <div className="flex flex-1 flex-col gap-3">
           <ProgressBar value={index} max={queue.length} label="Dars progressi" />
+          {index === 0 && verdict === null && adaptation && (adaptation.extraKind || adaptation.contrasts > 0) && (
+            <p className="rounded-xl bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700" data-testid="verb-adapted">
+              🧬 Dars sizga moslashtirildi:{' '}
+              {[
+                adaptation.extraKind &&
+                  `«${VERB_KIND_NAMES[adaptation.extraKind]}» mashqi ko‘proq (sizga qiyinroq)`,
+                adaptation.contrasts > 0 &&
+                  `${adaptation.contrasts} ta savolda adashtiradigan fe‘llaringiz yonma-yon`,
+              ]
+                .filter(Boolean)
+                .join('; ')}
+              .
+            </p>
+          )}
           <VerbExerciseView
             key={`${index}-${exercise.kind}-${exercise.verb.base}`}
             exercise={exercise}
@@ -255,7 +316,7 @@ export function VerbLessonScreen() {
 
       {phase === 'done' && (
         <VerbResults
-          verbs={verbs}
+          verbs={lessonVerbs}
           missed={missedRef.current}
           xp={xp}
           accuracy={
@@ -289,7 +350,16 @@ export function VerbLessonScreen() {
  * so'zni qo'shiqdek eslab qolishga yordam beradi) va jadval: har fe'lning
  * uchala shakli, o'zgargan harflar rangda, ma'nosi, ilgak yoki izoh.
  */
-function FamilyIntro({ family, onStart }: { family: VerbFamily; onStart: () => void }) {
+function FamilyIntro({
+  family,
+  habit,
+  onStart,
+}: {
+  family: VerbFamily
+  /** Murabbiy aniqlagan odatiy xato — tanishuvda oldindan ogohlantiriladi */
+  habit: { type: VerbErrorType; count: number } | null
+  onStart: () => void
+}) {
   const [playing, setPlaying] = useState(false)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
@@ -329,6 +399,12 @@ function FamilyIntro({ family, onStart }: { family: VerbFamily; onStart: () => v
           </div>
         </div>
         <p className="mt-2 text-sm">{family.rule}</p>
+        {habit && (
+          <p className="mt-2 rounded-xl bg-flame-500/10 px-2.5 py-1.5 text-xs" data-testid="verb-habit">
+            🧬 <b>Sizning odatiy xatoingiz: {ERROR_ADVICE[habit.type].title}</b> ({habit.count} marta).{' '}
+            {ERROR_ADVICE[habit.type].tip}
+          </p>
+        )}
         <Button size="sm" variant="secondary" className="mt-3" onClick={playRhythm} data-testid="verb-rhythm">
           {playing ? '🎵 Eshiting va takrorlang…' : '🔊 Ritm bilan eshitish'}
         </Button>

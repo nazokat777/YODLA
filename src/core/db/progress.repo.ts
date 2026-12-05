@@ -1,5 +1,11 @@
-import { gradeVerb } from '@/core/verbs'
-import { addHourAnswer } from '@/core/adaptive'
+import {
+  addVerbAnswer,
+  gradeVerb,
+  VERB_MIN_RECALL_SAMPLES,
+  type VerbErrorDiagnosis,
+  type VerbExerciseKind,
+} from '@/core/verbs'
+import { addHourAnswer, appendRecall, tuneModifier } from '@/core/adaptive'
 import type { AnswerVerdict } from '@/core/exercises'
 import {
   applyStreakFreeze,
@@ -675,15 +681,53 @@ export async function recordActiveRecallSession(now: number = Date.now()): Promi
  * darsda bitta ham xato bo'lmasa — keyingi quti, aks holda 1-quti.
  */
 export async function saveVerbResults(
-  results: ReadonlyArray<{ base: string; correct: boolean }>,
+  results: ReadonlyArray<{
+    base: string
+    correct: boolean
+    /**
+     * Haqiqiy XOTIRA SINOVI edimi — fe'l o'rganilgan va takror vaqti
+     * kelgan. Faqat shular eslash darajasini o'lchaydi (moslashuv).
+     */
+    measured?: boolean
+  }>,
   now: number = Date.now(),
 ): Promise<void> {
   await db.transaction('rw', db.profile, async () => {
     const profile = (await db.profile.get('me')) ?? createProfile()
     const progress = { ...(profile.irregularVerbs ?? {}) }
-    for (const { base, correct } of results) {
-      progress[base] = gradeVerb(progress[base], correct, now)
+    const stats = profile.verbStats ?? {}
+    const modifier = stats.intervalModifier ?? 1
+
+    let recallLog = stats.recallLog ?? []
+    for (const { base, correct, measured } of results) {
+      progress[base] = gradeVerb(progress[base], correct, now, modifier)
+      if (measured) recallLog = appendRecall(recallLog, correct)
     }
-    await db.profile.put({ ...profile, irregularVerbs: progress })
+
+    await db.profile.put({
+      ...profile,
+      irregularVerbs: progress,
+      verbStats: {
+        ...stats,
+        recallLog,
+        // Fe'llar soni oz — kamroq sinov bilan sozlanadi
+        intervalModifier: tuneModifier(recallLog, modifier, VERB_MIN_RECALL_SAMPLES),
+      },
+    })
+  })
+}
+
+/** Fe'l mashqiga javob — murabbiy statistikasi (xato tashxisi bilan) */
+export async function recordVerbAnswer(
+  kind: VerbExerciseKind,
+  diagnosis: VerbErrorDiagnosis | null,
+  verbBase: string,
+): Promise<void> {
+  await db.transaction('rw', db.profile, async () => {
+    const profile = (await db.profile.get('me')) ?? createProfile()
+    await db.profile.put({
+      ...profile,
+      verbStats: addVerbAnswer(profile.verbStats, kind, diagnosis, verbBase),
+    })
   })
 }

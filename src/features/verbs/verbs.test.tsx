@@ -146,3 +146,96 @@ describe('VerbLessonScreen — oila darsi', () => {
     expect((await db.profile.get('me'))?.totalXp ?? 0).toBeGreaterThan(0)
   }, 60_000)
 })
+
+describe('Fe‘llar murabbiyi — o‘zini o‘zi rivojlantirish', () => {
+  beforeEach(async () => {
+    await db.profile.clear()
+    await db.dailyStats.clear()
+    useSettingsStore.getState().reset()
+  })
+
+  it('darsdagi xato TURI bilan yoziladi (tashxis)', async () => {
+    renderAt('/verbs/boomerang')
+    fireEvent.click(await screen.findByTestId('verb-start'))
+
+    await screen.findByTestId('verb-exercise')
+    answerCurrent(true)
+    await screen.findByTestId('verb-feedback')
+
+    await waitFor(async () => {
+      const stats = (await db.profile.get('me'))?.verbStats
+      const errors = Object.values(stats?.errors ?? {}).reduce((sum, count) => sum + (count ?? 0), 0)
+      expect(errors).toBe(1)
+    })
+  })
+
+  it('xarita: odatiy xato, qiyin mashq, adashtiradigan juftlar — dalil bilan', async () => {
+    await db.profile.put({
+      ...createProfile(),
+      verbStats: {
+        errors: { overregularize: 5, 'form-swap': 1 },
+        kinds: { type: { answered: 10, correct: 6 }, form: { answered: 20, correct: 19 } },
+        confusions: { 'buy>bring': 3 },
+      },
+    })
+    renderAt('/verbs')
+
+    expect(await screen.findByTestId('coach-habit')).toHaveTextContent('«-ed» qo‘shish')
+    expect(screen.getByTestId('coach-habit')).toHaveTextContent('5 marta')
+    expect(screen.getByTestId('coach-kind')).toHaveTextContent('Yozish')
+    expect(screen.getByTestId('coach-kind')).toHaveTextContent('60%')
+    expect(screen.getByTestId('coach-pairs')).toHaveTextContent('buy → bought → bought')
+    expect(screen.getByTestId('coach-pairs')).toHaveTextContent('bring → brought → brought')
+  })
+
+  it('tanishuvda odatiy xato haqida ogohlantiradi, mashqda moslashuv izohi', async () => {
+    await db.profile.put({
+      ...createProfile(),
+      verbStats: {
+        errors: { overregularize: 4 },
+        kinds: { triplet: { answered: 8, correct: 4 } },
+        confusions: { 'buy>bring': 2 },
+      },
+    })
+    renderAt('/verbs/ought')
+
+    expect(await screen.findByTestId('verb-habit')).toHaveTextContent('-ed')
+    fireEvent.click(screen.getByTestId('verb-start'))
+
+    const banner = await screen.findByTestId('verb-adapted')
+    expect(banner).toHaveTextContent('«Uch shakl» mashqi ko‘proq')
+    expect(banner).toHaveTextContent('1 ta savolda adashtiradigan fe‘llaringiz yonma-yon')
+  })
+
+  it('takror: natijadagi ro‘yxat saqlashdan keyin ham bo‘sh qolmaydi', async () => {
+    await db.profile.put({
+      ...createProfile(),
+      irregularVerbs: { come: { box: 2, due: 0, lapses: 0 } },
+    })
+    renderAt('/verbs/review')
+
+    for (let step = 0; step < 30 && !screen.queryByTestId('verb-results'); step += 1) {
+      if (screen.queryByTestId('verb-next')) {
+        fireEvent.click(screen.getByTestId('verb-next'))
+        continue
+      }
+      if (screen.queryByTestId('verb-feedback')) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 1200))
+        })
+        continue
+      }
+      await screen.findByTestId('verb-exercise')
+      answerCurrent(false)
+      await screen.findByTestId('verb-feedback')
+    }
+
+    await screen.findByTestId('verb-results')
+    expect(screen.getByTestId('verbs-good')).toHaveTextContent('come → came → come')
+
+    // Haqiqiy xotira sinovi o'lchandi
+    await waitFor(async () => {
+      expect((await db.profile.get('me'))?.verbStats?.recallLog).toEqual([1])
+    })
+  }, 60_000)
+})
