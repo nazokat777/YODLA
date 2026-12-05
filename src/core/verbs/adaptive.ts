@@ -319,3 +319,29 @@ export function adaptVerbLesson(
 
 /** Fe'llar uchun oraliq sozlash — kamroq sinov yetadi (fe'llar soni oz) */
 export const VERB_MIN_RECALL_SAMPLES = 20
+
+/**
+ * XATOLAR USTIDA ISHLASH — eng ko'p qiynagan fe'llar.
+ *
+ * Ball = unutilgan marta × 2 + adashtirilgan marta (juftning har ikki
+ * tomoni). Faqat o'rganilgan (box ≥ 1) va ball > 0 fe'llar.
+ */
+export function troubleVerbs(
+  progress: Readonly<Record<string, { box: number; lapses: number }>>,
+  stats: VerbAdaptiveStats | undefined,
+  limit = 8,
+): string[] {
+  const score = new Map<string, number>()
+  for (const [base, state] of Object.entries(progress)) {
+    if (state.box >= 1 && state.lapses > 0) score.set(base, state.lapses * 2)
+  }
+  for (const [key, count] of Object.entries(stats?.confusions ?? {})) {
+    for (const base of key.split('>')) {
+      if ((progress[base]?.box ?? 0) >= 1) score.set(base, (score.get(base) ?? 0) + count)
+    }
+  }
+  return [...score.entries()]
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .slice(0, limit)
+    .map(([base]) => base)
+}

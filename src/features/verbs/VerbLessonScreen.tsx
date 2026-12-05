@@ -18,6 +18,7 @@ import { db, recordAnswer, recordLessonCompleted, recordVerbAnswer, saveVerbResu
 import {
   buildVerbLesson,
   dueVerbs,
+  troubleVerbs,
   exercisesFor,
   familyStars,
   isCorrectForm,
@@ -76,7 +77,9 @@ const tripletText = (verb: IrregularVerb) => `${verb.base} → ${verb.past} → 
 export function VerbLessonScreen() {
   const navigate = useNavigate()
   const { familyId } = useParams<{ familyId: string }>()
-  const isReview = familyId === 'review'
+  const isMistakes = familyId === 'mistakes'
+  /** Takror yoki xatolar ustida ishlash — tanishuvsiz, aralash fe'llar */
+  const isReview = familyId === 'review' || isMistakes
   const family = VERB_FAMILIES.find((item) => item.id === familyId) ?? null
   const dailyGoalWords = useSettingsStore((s) => s.dailyGoalWords)
   const soundEnabled = useSettingsStore((s) => s.soundEnabled)
@@ -106,11 +109,13 @@ export function VerbLessonScreen() {
   const verbs = useMemo<IrregularVerb[]>(() => {
     if (family) return family.verbs
     if (!isReview || !progress) return []
-    const due = dueVerbs(progress, Date.now()).slice(0, REVIEW_SIZE)
+    const due = isMistakes
+      ? troubleVerbs(progress, profileData?.stats)
+      : dueVerbs(progress, Date.now()).slice(0, REVIEW_SIZE)
     return due
       .map((base) => ALL_IRREGULAR_VERBS.find((verb) => verb.base === base))
       .filter((verb): verb is IrregularVerb => verb !== undefined)
-  }, [family, isReview, progress])
+  }, [family, isReview, isMistakes, progress, profileData?.stats])
 
   /**
    * Dars fe'llari BOSHIDA muzlatiladi: takror rejimida `verbs` jonli
@@ -156,11 +161,15 @@ export function VerbLessonScreen() {
 
   const finish = useCallback(async () => {
     setPhase('done')
-    const results = lessonVerbs.map((verb) => ({
-      base: verb.base,
-      correct: !missedRef.current.has(verb.base),
-      measured: measuredRef.current.has(verb.base),
-    }))
+    const results = lessonVerbs
+      .map((verb) => ({
+        base: verb.base,
+        correct: !missedRef.current.has(verb.base),
+        measured: measuredRef.current.has(verb.base),
+      }))
+      // Xatolar mashqida muddati kelmagan fe'l to'g'ri topilsa — qutisi
+      // sakramaydi (Leitner faqat o'z vaqtidagi takrorni mukofotlaydi)
+      .filter((result) => !isMistakes || !result.correct || result.measured)
     try {
       await saveVerbResults(results)
       if (!isReview) await recordLessonCompleted()
@@ -169,7 +178,7 @@ export function VerbLessonScreen() {
     }
     if (soundEnabled) playMasteredSound()
     haptic('celebrate')
-  }, [lessonVerbs, isReview, soundEnabled])
+  }, [lessonVerbs, isReview, isMistakes, soundEnabled])
 
   const next = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
@@ -240,7 +249,11 @@ export function VerbLessonScreen() {
     [exercise, verdict, queue, dailyGoalWords, combo, soundEnabled, next],
   )
 
-  const title = family ? `${family.emoji} ${family.title}` : '🔁 Fe‘llar takrori'
+  const title = family
+    ? `${family.emoji} ${family.title}`
+    : isMistakes
+      ? '🎯 Xatolar ustida ishlash'
+      : '🔁 Fe‘llar takrori'
 
   return (
     <div className="flex flex-1 flex-col p-4">
@@ -269,7 +282,9 @@ export function VerbLessonScreen() {
         <div className="flex flex-col gap-3">
           <Panel className="text-center">
             <p className="text-4xl" aria-hidden="true">☕</p>
-            <p className="mt-2 font-bold">Hozircha takrorlanadigan fe‘l yo‘q</p>
+            <p className="mt-2 font-bold">
+              {isMistakes ? 'Qiynagan fe‘llar yo‘q — zo‘r!' : 'Hozircha takrorlanadigan fe‘l yo‘q'}
+            </p>
             <p className="text-sm text-ink-600">Yangi oila o‘rganing — keyingi takror o‘z vaqtida keladi.</p>
           </Panel>
           <LinkButton to={PATHS.verbs} block>

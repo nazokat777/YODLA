@@ -8,6 +8,7 @@ import {
   exercisesFor,
   gradeVerb,
   topConfusions,
+  troubleVerbs,
   weakestVerbKind,
   type VerbAdaptiveStats,
   type VerbExercise,
@@ -153,5 +154,19 @@ describe('tashxis — "-ed" haqiqiy shakl bo‘lgan fe‘llar', () => {
     stats = addVerbAnswer(stats, 'form', { type: 'overregularize' }, 'go', 'goed')
     stats = addVerbAnswer(stats, 'type', { type: 'overregularize' }, 'buy', 'Buyed ')
     expect(stats.examples?.overregularize).toEqual(['buy → buyed', 'go → goed'])
+  })
+})
+
+describe('troubleVerbs — xatolar ustida ishlash', () => {
+  it('unutilgan va adashtirilganlar ball bo‘yicha; o‘rganilmagan chiqmaydi', () => {
+    const progress = {
+      go: { box: 1, due: 0, lapses: 3 },
+      buy: { box: 2, due: 0, lapses: 1 },
+      bring: { box: 3, due: 0, lapses: 0 },
+      eat: { box: 4, due: 0, lapses: 0 },
+    }
+    const stats: VerbAdaptiveStats = { confusions: { 'buy>bring': 3, 'see>saw': 5 } }
+    expect(troubleVerbs(progress, stats)).toEqual(['go', 'buy', 'bring'])
+    expect(troubleVerbs({}, undefined)).toEqual([])
   })
 })

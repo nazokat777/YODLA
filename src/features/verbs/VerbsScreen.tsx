@@ -6,7 +6,7 @@ import { Panel } from '@/components/ui/Panel'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { ALL_IRREGULAR_VERBS, VERB_FAMILIES } from '@/content/irregularVerbs'
 import { db } from '@/core/db'
-import { dueVerbs, familyStars, MAX_BOX } from '@/core/verbs'
+import { dueVerbs, familyStars, MAX_BOX, troubleVerbs } from '@/core/verbs'
 import { cn } from '@/lib/cn'
 import { VerbCoachPanel } from './VerbCoachPanel'
 
@@ -40,6 +40,7 @@ export function VerbsScreen() {
   const learned = ALL_IRREGULAR_VERBS.filter((verb) => (progress[verb.base]?.box ?? 0) >= 1).length
   const mastered = ALL_IRREGULAR_VERBS.filter((verb) => (progress[verb.base]?.box ?? 0) >= MAX_BOX).length
   const due = dueVerbs(progress, Date.now())
+  const trouble = troubleVerbs(progress, profileData?.stats)
 
   return (
     <div className="flex flex-col gap-4">
@@ -71,6 +72,12 @@ export function VerbsScreen() {
 
       {/* Murabbiy: xato turlari, qiyin mashq, adashtiriladigan juftlar */}
       <VerbCoachPanel stats={profileData?.stats} />
+
+      {trouble.length > 0 && (
+        <LinkButton to={PATHS.verbLesson('mistakes')} block variant="secondary" data-testid="verbs-mistakes">
+          🎯 Xatolar ustida ishlash · {trouble.length} ta fe‘l
+        </LinkButton>
+      )}
 
       <ol className="flex flex-col gap-4" data-testid="verbs-path">
         {VERB_FAMILIES.map((family, index) => {
