@@ -281,6 +281,16 @@ qutisiga qarab; chalg'ituvchilarda doim -ed xatosi: «goed»); xato fe'l
 boshqa turdagi mashq bilan qayta keladi; har javobdan keyin uchala shakl
 ovozi → **natija** — yaxshi/qiyin ro'yxati, yulduzlar.
 
+**🧬 Fe'llar murabbiyi (o'zini o'zi rivojlantiradi)** — `core/verbs/adaptive.ts`:
+har xato TASHXIS qilinadi: «-ed» qo'shish (goed), 2-/3-shaklni almashtirish,
+1-shakl, boshqa fe'l (juft eslab qolinadi: buy ↔ bring), ma'no, yozish.
+Shundan: tanishuvda odatiy xato haqida ogohlantirish (davosi bilan), eng zaif
+mashq turidan har fe'lga qo'shimcha, adashtirilgan juftga kontrast savol
+(variantlarda aynan o'sha fe'lning shakli), Leitner oraliqlari haqiqiy
+eslash darajasiga moslanadi (kamida 20 takror). Xaritada «Murabbiy sizni
+o'rganmoqda» — har xulosa dalil va bolaning o'z xatolari bilan. Diqqat:
+«-ed» shakl haqiqiy bo'lsa (show → showed), uni tanlash — almashtirish xatosi.
+
 Takror — Leitner (1 → 3 → 7 → 16 → 35 kun), `/verbs/review`. Yulduzlar
 oilaning ENG ZAIF fe'liga qarab. Keyingi oila oldingisi bir marta
 o'tilganda ochiladi. XP, streak va kunlik maqsad asosiy tizim bilan bir.
