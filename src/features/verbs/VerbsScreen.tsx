@@ -6,9 +6,16 @@ import { Panel } from '@/components/ui/Panel'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { ALL_IRREGULAR_VERBS, VERB_FAMILIES } from '@/content/irregularVerbs'
 import { db } from '@/core/db'
-import { dueVerbs, familyStars, MAX_BOX, troubleVerbs } from '@/core/verbs'
+import { BOX_INTERVAL_DAYS, dueVerbs, familyStars, MAX_BOX, troubleVerbs } from '@/core/verbs'
 import { cn } from '@/lib/cn'
 import { VerbCoachPanel } from './VerbCoachPanel'
+
+/** Haqiqiy oraliqlar (moslashuv ko'paytuvchisi bilan): "1 → 3 → 7 → 16 → 35" */
+function intervalsText(modifier: number): string {
+  return BOX_INTERVAL_DAYS.slice(1)
+    .map((days, i) => Math.round(days * (i + 1 >= 2 ? modifier : 1)))
+    .join(' → ')
+}
 
 /** Duolingo kabi zigzag — markaz, o'ng, markaz, chap */
 const ZIGZAG = ['ms-0', 'ms-12', 'ms-24', 'ms-12'] as const
@@ -137,7 +144,8 @@ export function VerbsScreen() {
             takrorga chiqadi.
           </li>
           <li>
-            <b>Takror vaqtida:</b> 1 → 3 → 7 → 16 → 35 kun — unutish arafasida.
+            <b>Takror vaqtida:</b> {intervalsText(profileData?.stats?.intervalModifier ?? 1)} kun —
+            unutish arafasida. Oraliqlar sizning xotirangizga qarab o‘zi sozlanadi.
           </li>
         </ul>
       </Panel>
