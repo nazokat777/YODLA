@@ -96,7 +96,7 @@ export function HomeScreen() {
     verbsDue > 0
       ? `🔁 ${verbsDue} ta fe‘lni takrorlash vaqti keldi`
       : verbsLearned > 0
-        ? `${verbsLearned}/${ALL_IRREGULAR_VERBS.length} o‘rganildi · keyingi oilaga o‘ting`
+        ? `${verbsLearned}/${ALL_IRREGULAR_VERBS.length} o‘rganildi${verbsLearned >= ALL_IRREGULAR_VERBS.length ? ' · hammasi! 🎉' : ' · keyingi oilaga o‘ting'}`
         : 'go → went → gone · 76 fe‘l, 12 ta oila — naqsh bilan oson'
 
   const nextDueAt = useLiveQuery(
