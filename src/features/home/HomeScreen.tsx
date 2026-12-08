@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ALL_IRREGULAR_VERBS } from '@/content/irregularVerbs'
+import { dueVerbs } from '@/core/verbs'
 import { Link } from 'react-router-dom'
 import { PATHS } from '@/app/paths'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import { Panel } from '@/components/ui/Panel'
 import { LANGUAGES } from '@/core/config/languages'
-import { computeLanguageStats, planKey, type ExamResult, getAllCards, getGlobalCardStats, getNextDueDate } from '@/core/db'
+import { computeLanguageStats, db, planKey, type ExamResult, getAllCards, getGlobalCardStats, getNextDueDate } from '@/core/db'
 import { formatTimeUntil } from '@/lib/format'
 import { addDays, startOfDay } from '@/lib/date'
 import { useNowTick } from '@/hooks/useNowTick'
@@ -86,6 +88,16 @@ export function HomeScreen() {
 
   /* Yo'ldosh BARCHA tillardagi ko'rilgan so'zlardan oziqlanadi — u bitta */
   const globalStats = useLiveQuery(() => getGlobalCardStats(), [])
+  /** Fe'llar kartasi: takror kelgan bo'lsa — shu, aks holda progress */
+  const verbProgress = useLiveQuery(async () => (await db.profile.get('me'))?.irregularVerbs ?? {}, [])
+  const verbsDue = verbProgress ? dueVerbs(verbProgress, Date.now()).length : 0
+  const verbsLearned = verbProgress ? Object.values(verbProgress).filter((v) => v.box >= 1).length : 0
+  const verbStatus =
+    verbsDue > 0
+      ? `🔁 ${verbsDue} ta fe‘lni takrorlash vaqti keldi`
+      : verbsLearned > 0
+        ? `${verbsLearned}/${ALL_IRREGULAR_VERBS.length} o‘rganildi · keyingi oilaga o‘ting`
+        : 'go → went → gone · 76 fe‘l, 12 ta oila — naqsh bilan oson'
 
   const nextDueAt = useLiveQuery(
     () => (learningLanguage ? getNextDueDate(learningLanguage, now) : undefined),
@@ -280,7 +292,7 @@ export function HomeScreen() {
             <span className="min-w-0 flex-1">
               <span className="block font-bold">Noto‘g‘ri fe‘llar</span>
               <span className="block text-sm text-ink-600">
-                go → went → gone · 76 fe‘l, 12 ta oila — naqsh bilan oson
+                {verbStatus}
               </span>
             </span>
             <span aria-hidden="true" className="shrink-0 text-ink-600">
